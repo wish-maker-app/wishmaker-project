@@ -423,14 +423,16 @@ function decodeJwsPayload(jws: string) {
 }
 
 // Transaction lue directement chez Apple (TLS) : production d'abord, puis
-// sandbox (achats de test / TestFlight / examen Apple).
+// sandbox (achats de test / TestFlight / examen Apple). Tant que l'app n'est
+// pas publiée, la production répond 401 : on passe alors aussi au sandbox.
 async function appStoreGetTransaction(transactionId: string) {
   const jwt = await getAppStoreJwt()
-  for (const host of ['api.storekit.itunes.apple.com', 'api.storekit-sandbox.itunes.apple.com']) {
+  const hosts = ['api.storekit.itunes.apple.com', 'api.storekit-sandbox.itunes.apple.com']
+  for (const host of hosts) {
     const res = await fetch(`https://${host}/inApps/v1/transactions/${encodeURIComponent(transactionId)}`, {
       headers: { Authorization: `Bearer ${jwt}` },
     })
-    if (res.status === 404) continue
+    if (res.status === 404 || (res.status === 401 && host === hosts[0])) continue
     const data = await res.json().catch(() => ({}))
     if (!res.ok || !data.signedTransactionInfo) {
       throw new Error(`App Store ${res.status}: ${data?.errorMessage || 'réponse invalide'}`)
