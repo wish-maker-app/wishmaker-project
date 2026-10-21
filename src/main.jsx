@@ -127,6 +127,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </ErrorBoundary>
     <Toaster
       position="top-center"
+      // Sous l'encoche / la Dynamic Island de l'iPhone (env()=0 ailleurs)
+      containerStyle={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
       toastOptions={{
         duration: 3500,
         style: {
