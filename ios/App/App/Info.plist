@@ -41,6 +41,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Wish Maker utilise l’appareil photo pour ajouter une photo à votre profil ou à vos vœux.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Wish Maker utilise votre position uniquement pendant l’utilisation de l’app, pour afficher les vœux proches de vous. L’app ne suit pas votre position en arrière-plan.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Wish Maker utilise votre position pour afficher les vœux proches de chez vous et localiser les vôtres.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
