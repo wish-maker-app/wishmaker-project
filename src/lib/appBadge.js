@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { Badge } from '@capawesome/capacitor-badge'
 
 /**
  * Pastille (chiffre) sur l'icône de l'app native.
@@ -6,20 +7,13 @@ import { Capacitor } from '@capacitor/core'
  * Le serveur la fixe à chaque notification push (aps.badge) ; c'est ensuite à
  * l'app de la tenir à jour (messages lus) et de la remettre à zéro (déconnexion).
  * No-op sur le web.
+ *
+ * NB : import statique. Un plugin Capacitor ne doit jamais être RETOURNÉ par
+ * une fonction async (le proxy est traité comme un thenable → l'appel ne se
+ * résout jamais).
  */
-async function plugin() {
-  if (!Capacitor.isNativePlatform()) return null
-  try {
-    const { Badge } = await import('@capawesome/capacitor-badge')
-    return Badge
-  } catch {
-    return null
-  }
-}
-
 export async function setAppBadge(count) {
-  const Badge = await plugin()
-  if (!Badge) return
+  if (!Capacitor.isNativePlatform()) return
   try {
     if (count > 0) await Badge.set({ count })
     else await Badge.clear()

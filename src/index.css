@@ -150,6 +150,11 @@ html.platform-ios nav.has-safe-bottom {
 html.capacitor-native .onb-actions {
   padding-bottom: 12px !important;
 }
+/* Page 3 : bloc en position absolue, il ne profite pas de la safe-area du
+   conteneur → on l'ajoute ici. */
+html.capacitor-native .onb-actions-abs {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+}
 
 /* ─── Pages publiques fixed inset-0 : safe-area top + bottom ─── */
 /* Les pages Landing/Mentions/CGU/CGV/Privacy/Support utilisent position:fixed
