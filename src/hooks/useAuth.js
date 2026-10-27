@@ -4,6 +4,9 @@ import { supabase, withTimeout, warmupConnection } from '../lib/supabase'
 import { fetchMyProfile } from '../lib/userProfile'
 import { logEvent } from '../lib/clientLog'
 import useAuthStore from '../store/authStore'
+import { Capacitor } from '@capacitor/core'
+import { unregisterNativePush } from '../lib/nativePush'
+import { clearAppBadge } from '../lib/appBadge'
 
 export function useAuth() {
   // Sélecteurs sélectifs : chaque ligne n'observe qu'une seule slice du store,
@@ -274,6 +277,17 @@ export function useAuth() {
 
     // Fire-and-forget : on n'attend pas (timeout 800ms suffit en bonne réception)
     if (userId) {
+      // Notifications : cet appareil ne doit plus recevoir celles de ce compte,
+      // et la pastille de l'icône repart à zéro. On ATTEND la désinscription
+      // (1 s max, app native uniquement) : elle doit partir avec la session,
+      // avant le nettoyage local ci-dessous (la RLS l'exige).
+      clearAppBadge().catch(() => {})
+      if (Capacitor.isNativePlatform()) {
+        await Promise.race([
+          unregisterNativePush(userId).catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, 1000)),
+        ])
+      }
       Promise.race([
         supabase.from('users').update({ is_online: false }).eq('id', userId),
         new Promise((resolve) => setTimeout(resolve, 800)),

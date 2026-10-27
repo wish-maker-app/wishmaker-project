@@ -15,6 +15,8 @@ import { supabase } from './supabase'
 
 let listenersReady = false
 let currentUserId = null
+// Dernier jeton push de CET appareil : permet de le désinscrire à la déconnexion.
+const TOKEN_KEY = 'native_push_token'
 
 export async function registerNativePush(userId) {
   if (!Capacitor.isNativePlatform()) return false
@@ -31,6 +33,7 @@ export async function registerNativePush(userId) {
 
       PushNotifications.addListener('registration', async (token) => {
         try {
+          try { localStorage.setItem(TOKEN_KEY, token.value) } catch { /* ignore */ }
           if (!currentUserId) return
           await supabase.from('push_subscriptions').upsert({
             user_id: currentUserId,
@@ -71,5 +74,23 @@ export async function registerNativePush(userId) {
   } catch (e) {
     console.warn('[nativePush] register échoué:', e?.message)
     return false
+  }
+}
+
+/**
+ * Déconnexion : désinscrit CET appareil des notifications du compte qui se
+ * déconnecte (sinon il continuerait à recevoir celles de l'ancien compte).
+ * À appeler AVANT supabase.auth.signOut() (la RLS exige la session).
+ */
+export async function unregisterNativePush(userId) {
+  currentUserId = null
+  if (!Capacitor.isNativePlatform() || !userId) return
+  let token = null
+  try { token = localStorage.getItem(TOKEN_KEY) } catch { /* ignore */ }
+  if (!token) return
+  try {
+    await supabase.from('push_subscriptions').delete().eq('user_id', userId).eq('endpoint', token)
+  } catch (e) {
+    console.warn('[nativePush] désinscription échouée:', e?.message)
   }
 }

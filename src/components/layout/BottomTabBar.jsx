@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useNotifications } from '../../hooks/useNotifications'
+import { setAppBadge } from '../../lib/appBadge'
 import useAuthStore from '../../store/authStore'
 import WishPackModal from '../ui/WishPackModal'
 import lampeSvg from '../../assets/lampe.svg'
@@ -90,6 +91,9 @@ export default function BottomTabBar() {
   const location = useLocation()
   const navigate = useNavigate()
   const { unreadMessagesCount, expiringWishesCount } = useNotifications()
+
+  // Pastille de l'icône de l'app = messages non lus (se remet à zéro une fois lus)
+  useEffect(() => { setAppBadge(unreadMessagesCount) }, [unreadMessagesCount])
   const profile = useAuthStore((s) => s.profile)
   const [showPackModal, setShowPackModal] = useState(false)
 

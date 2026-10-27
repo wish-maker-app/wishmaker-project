@@ -26,7 +26,7 @@ export default function OnboardingStep1() {
         <motion.div
           initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="px-6 pb-12 flex flex-col gap-6"
+          className="onb-actions px-6 pb-12 flex flex-col gap-6"
           style={{ paddingTop: 40 }}
         >
           {/* Dots */}

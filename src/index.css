@@ -145,6 +145,12 @@ html.platform-ios nav.has-safe-bottom {
   padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 14px)) !important;
 }
 
+/* App native : les écrans d'accueil (onboarding) gardent déjà la safe-area du
+   bas ; la marge supplémentaire de 48 px laissait les boutons trop hauts. */
+html.capacitor-native .onb-actions {
+  padding-bottom: 12px !important;
+}
+
 /* ─── Pages publiques fixed inset-0 : safe-area top + bottom ─── */
 /* Les pages Landing/Mentions/CGU/CGV/Privacy/Support utilisent position:fixed
    pour echapper au shell mobile 430px (responsive desktop). Comme fixed est
