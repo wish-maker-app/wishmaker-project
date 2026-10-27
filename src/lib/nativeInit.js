@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { Geolocation } from '@capacitor/geolocation'
 import { openExternal } from './openExternal'
+import { clearAppBadge } from './appBadge'
 
 /**
  * Initialisation native (Capacitor) — barre de statut, etc.
@@ -20,6 +21,10 @@ export async function initNative() {
   // safe-area du BAS (barre gestuelle Android en edge-to-edge / home indicator
   // iOS) sans dépendre de `display-mode: standalone` (peu fiable en WebView).
   document.documentElement.classList.add('capacitor-native', `platform-${platform}`)
+
+  // Pastille de l'icône : remise à zéro au lancement. Une fois connecté, la
+  // barre d'onglets la recale sur les messages non lus du compte.
+  clearAppBadge().catch(() => {})
 
   // Géolocalisation : on remplace navigator.geolocation (API web de la WebView)
   // par le plugin Capacitor, qui demande l'autorisation système au nom de l'app.

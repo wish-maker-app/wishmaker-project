@@ -35,11 +35,20 @@ export async function registerNativePush(userId) {
         try {
           try { localStorage.setItem(TOKEN_KEY, token.value) } catch { /* ignore */ }
           if (!currentUserId) return
-          await supabase.from('push_subscriptions').upsert({
-            user_id: currentUserId,
-            endpoint: token.value,               // token FCM/APNs
-            platform: Capacitor.getPlatform(),   // 'android' | 'ios'
-          }, { onConflict: 'user_id,endpoint' })
+          // claim_push_endpoint : retire ce jeton des AUTRES comptes (même
+          // appareil, autre compte ou réinstallation) puis l'inscrit pour le
+          // compte connecté. Repli sur l'upsert simple si la RPC n'existe pas.
+          const { error: claimErr } = await supabase.rpc('claim_push_endpoint', {
+            p_endpoint: token.value,
+            p_platform: Capacitor.getPlatform(),
+          })
+          if (claimErr) {
+            await supabase.from('push_subscriptions').upsert({
+              user_id: currentUserId,
+              endpoint: token.value,               // token FCM/APNs
+              platform: Capacitor.getPlatform(),   // 'android' | 'ios'
+            }, { onConflict: 'user_id,endpoint' })
+          }
         } catch (e) {
           console.warn('[nativePush] enregistrement token échoué:', e?.message)
         }
