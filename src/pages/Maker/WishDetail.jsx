@@ -106,6 +106,8 @@ function expirationInfo(expiresAt) {
   if (!expiresAt) return null
   const diff = new Date(expiresAt) - Date.now()
   if (diff <= 0) return { label: 'Expiré', color: '#EF4444' }
+  // Vœu permanent (vœux d'équipe, échéance lointaine) : pas de décompte affiché
+  if (diff > 365 * 86400000) return null
   const hours = Math.floor(diff / 3600000)
   const minutes = Math.floor((diff % 3600000) / 60000)
   const label = hours > 0 ? `Expire dans ${hours}h ${minutes}min` : `Expire dans ${minutes}min`
