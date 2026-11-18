@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion'
 import useAuthStore from '../store/authStore'
 import RootLayout from '../components/layout/RootLayout'
 import { isSuspendedActive } from '../lib/suspension'
+import { nextSetupStep } from '../lib/setupSteps'
 
 // Pages — chargement lazy pour les performances
 import { lazy, Suspense } from 'react'
@@ -131,24 +132,17 @@ function RouteError() {
 // Guards
 // ──────────────────────────────────────────────
 
-// Helper: calcule la prochaine étape de setup à effectuer selon les champs renseignés
-function nextSetupStep(profile) {
-  if (!profile) return '/setup/profil'
-  if (!profile.prenom || !profile.nom) return '/setup/profil'
-  if (!profile.pseudo) return '/setup/pseudo'
-  if (!profile.ville)  return '/setup/localisation'
-  return null // tout est OK
-}
-
-function ProtectedRoute() {
+function ProtectedRoute({ allowGuest = false }) {
   const user = useAuthStore((s) => s.user)
   const profile = useAuthStore((s) => s.profile)
-  if (!user) return <Navigate to="/auth" replace />
+  // Visiteur sans compte : autorisé sur les pages de consultation (fil, carte,
+  // détail d'un vœu), sinon inscription.
+  if (!user) return allowGuest ? <Outlet /> : <Navigate to="/auth" replace />
   // Compte suspendu (suspension active) → écran dédié. La RLS bloque déjà
   // ses écritures côté serveur ; ici on évite l'app « cassée » sans explication.
   if (isSuspendedActive(profile)) return <Navigate to="/suspended" replace />
   // Onboarding pas terminé → redirige vers le 1er step manquant
-  const missing = nextSetupStep(profile)
+  const missing = nextSetupStep(profile, user)
   if (missing && !profile?.onboarding_completed) return <Navigate to={missing} replace />
   return <Outlet />
 }
@@ -167,7 +161,7 @@ function PublicRoute() {
   if (user && profile?.onboarding_completed) return <Navigate to="/maker" replace />
   // Session active mais setup pas fini → reprendre au bon step
   if (user && profile) {
-    const missing = nextSetupStep(profile)
+    const missing = nextSetupStep(profile, user)
     if (missing) return <Navigate to={missing} replace />
   }
   return <Outlet />
@@ -235,6 +229,16 @@ const router = createBrowserRouter([
     ],
   },
 
+  // Consultation des vœux : ouverte aux visiteurs sans compte
+  {
+    element: <ProtectedRoute allowGuest />,
+    children: [
+      { path: '/maker',               element: <Suspense fallback={<PageLoader />}><MakerHome /></Suspense> },
+      { path: '/maker/filters',       element: <Suspense fallback={<PageLoader />}><MakerFilters /></Suspense> },
+      { path: '/maker/wish/:id',      element: <Suspense fallback={<PageLoader />}><WishDetail /></Suspense> },
+    ],
+  },
+
   // App protégée
   {
     element: <ProtectedRoute />,
@@ -252,10 +256,7 @@ const router = createBrowserRouter([
       { path: '/wisher/edit/:wishId', element: <Suspense fallback={<PageLoader />}><EditWish /></Suspense> },
 
       // Maker
-      { path: '/maker',               element: <Suspense fallback={<PageLoader />}><MakerHome /></Suspense> },
       { path: '/maker/search',        element: <Suspense fallback={<PageLoader />}><MakerSearch /></Suspense> },
-      { path: '/maker/filters',       element: <Suspense fallback={<PageLoader />}><MakerFilters /></Suspense> },
-      { path: '/maker/wish/:id',      element: <Suspense fallback={<PageLoader />}><WishDetail /></Suspense> },
       { path: '/maker/user/:userId',  element: <Suspense fallback={<PageLoader />}><UserWishes /></Suspense> },
       { path: '/maker/success',       element: <Suspense fallback={<PageLoader />}><MakerSuccess /></Suspense> },
 

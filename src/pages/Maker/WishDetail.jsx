@@ -11,6 +11,7 @@ import Button from '../../components/ui/Button'
 import AccountTypeBadge from '../../components/ui/AccountTypeBadge'
 import BottomTabBar from '../../components/layout/BottomTabBar'
 import useAuthStore from '../../store/authStore'
+import { requireAccount } from '../../lib/guest'
 import { supabase, withTimeout, waitForFreshSession } from '../../lib/supabase'
 import { errorMessage } from '../../lib/uiError'
 import { useWishes, getCachedWish } from '../../hooks/useWishes'
@@ -425,6 +426,7 @@ export default function WishDetail() {
   }
 
   async function handleMessage() {
+    if (requireAccount(navigate, `/maker/wish/${id}`)) return
     if (isCompleted) { toast.error('Ce vœu est déjà réalisé.'); return }
     try {
       // Vérifier si une conversation existe déjà
@@ -490,7 +492,7 @@ export default function WishDetail() {
                 </svg>
               </button>
               <div className="relative">
-              <button onClick={() => setShowMenu(!showMenu)} className="w-10 h-10 rounded-full bg-black/20 backdrop-blur flex items-center justify-center">
+              <button onClick={() => { if (!requireAccount(navigate, `/maker/wish/${id}`)) setShowMenu(!showMenu) }} className="w-10 h-10 rounded-full bg-black/20 backdrop-blur flex items-center justify-center">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
                   <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
                 </svg>
@@ -805,7 +807,7 @@ export default function WishDetail() {
           </motion.div>
         ) : !isOwner ? (
           <motion.div custom={6} initial="hidden" animate="visible" variants={sectionVariants} className="pt-2">
-            <Button onClick={() => setShowProposal(true)}>
+            <Button onClick={() => { if (!requireAccount(navigate, `/maker/wish/${id}`)) setShowProposal(true) }}>
               {t('maker.detail.realiser')}
             </Button>
           </motion.div>

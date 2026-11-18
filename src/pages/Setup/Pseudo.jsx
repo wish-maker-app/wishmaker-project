@@ -89,9 +89,13 @@ export default function SetupPseudo() {
 
     setSaving(true)
     try {
+      const patch = { pseudo: pseudo.trim(), type_compte: typeCompte }
+      // Connexion Apple sans nom partagé : l'écran prénom/nom est sauté (règle
+      // App Store), le pseudo sert alors de nom affiché sur le profil.
+      if (!profile.prenom) patch.prenom = pseudo.trim()
       const { error } = await supabase
         .from('users')
-        .update({ pseudo: pseudo.trim(), type_compte: typeCompte })
+        .update(patch)
         .eq('id', profile.id)
       if (error) {
         if (error.code === '23505' || error.message?.toLowerCase().includes('unique')) {
@@ -101,7 +105,7 @@ export default function SetupPseudo() {
         }
         throw error
       }
-      setProfile({ ...profile, pseudo: pseudo.trim(), type_compte: typeCompte })
+      setProfile({ ...profile, ...patch })
       navigate('/setup/localisation', { replace: true })
     } catch (err) {
       console.error('[setup/pseudo save]', err)

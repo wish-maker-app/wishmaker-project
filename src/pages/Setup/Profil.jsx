@@ -7,6 +7,7 @@ import useAuthStore from '../../store/authStore'
 import Header from '../../components/layout/Header'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
+import { isAppleUser } from '../../lib/setupSteps'
 
 const GRADIENT = 'linear-gradient(135deg,#5B6BF5,#9B59F5)'
 
@@ -30,8 +31,15 @@ function StepProgress({ current, total = 3 }) {
 
 export default function SetupProfil() {
   const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
   const profile = useAuthStore((s) => s.profile)
   const setProfile = useAuthStore((s) => s.setProfile)
+  // Connexion Apple : le nom n'est jamais redemandé (règle App Store) → étape
+  // suivante directement, même en revenant en arrière depuis le pseudo.
+  const skipForApple = isAppleUser(user)
+  useEffect(() => {
+    if (skipForApple) navigate('/setup/pseudo', { replace: true })
+  }, [skipForApple, navigate])
 
   const [prenom, setPrenom] = useState(profile?.prenom || '')
   const [nom, setNom] = useState(profile?.nom || '')

@@ -14,6 +14,7 @@ import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 import SuccessModal from '../../components/ui/SuccessModal'
 import { isNativeGoogleAvailable, signInWithGoogleNative, isGoogleCancel, isNativeAppleAvailable, signInWithAppleNative } from '../../lib/nativeGoogleAuth'
+import { nextSetupStep } from '../../lib/setupSteps'
 
 const schema = z.object({
   email: z.string().email('Email invalide'),
@@ -166,9 +167,7 @@ export default function Login() {
         // (nouveau téléphone = install fraîche = permission jamais demandée ici).
         let dest = '/'
         if (!profile?.onboarding_completed) {
-          if (!profile?.prenom || !profile?.nom) dest = '/setup/profil'
-          else if (!profile?.pseudo) dest = '/setup/pseudo'
-          else if (!profile?.ville) dest = '/setup/localisation'
+          dest = nextSetupStep(profile, useAuthStore.getState().user) || '/'
         }
         navigate(dest, { replace: true })
       }} />

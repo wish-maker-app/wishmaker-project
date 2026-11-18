@@ -10,6 +10,7 @@ import { Capacitor } from '@capacitor/core'
 import Landing from './Public/Landing'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
 import { retryPendingPlayPurchases } from '../lib/playBilling'
+import { nextSetupStep } from '../lib/setupSteps'
 
 /**
  * Point d'entrée `/` — résout silencieusement la destination selon la session.
@@ -112,9 +113,7 @@ export default function RouteResolver() {
             navigate(dest, { replace: true })
             return
           }
-          let dest = '/setup/profil'
-          if (profile?.prenom && profile?.nom && !profile?.pseudo) dest = '/setup/pseudo'
-          else if (profile?.prenom && profile?.nom && profile?.pseudo && !profile?.ville) dest = '/setup/localisation'
+          const dest = nextSetupStep(profile, session.user) || '/setup/localisation'
           setRenderState('redirect')
           navigate(dest, { replace: true })
           return

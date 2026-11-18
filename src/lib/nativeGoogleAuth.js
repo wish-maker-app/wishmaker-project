@@ -120,7 +120,19 @@ export async function signInWithAppleNative() {
   }
 
   useAuthStore.getState().setUser(data.user)
-  const myProfile = await fetchMyProfile().catch(() => null)
+  let myProfile = await fetchMyProfile().catch(() => null)
+  // Le compte est créé AVANT qu'on reçoive le nom : on recopie ici le prénom/nom
+  // donnés par Apple sur le profil (sans écraser une saisie existante). L'app ne
+  // le redemande jamais ensuite (cf. lib/setupSteps).
+  if (myProfile && (profile?.givenName || profile?.familyName)) {
+    const patch = {}
+    if (!myProfile.prenom && profile.givenName) patch.prenom = profile.givenName
+    if (!myProfile.nom && profile.familyName) patch.nom = profile.familyName
+    if (Object.keys(patch).length) {
+      const { error: upErr } = await supabase.from('users').update(patch).eq('id', data.user.id)
+      if (!upErr) myProfile = { ...myProfile, ...patch }
+    }
+  }
   if (myProfile) useAuthStore.getState().setProfile(myProfile)
   return data
 }

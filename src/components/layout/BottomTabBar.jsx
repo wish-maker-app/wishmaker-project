@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNotifications } from '../../hooks/useNotifications'
 import { setAppBadge } from '../../lib/appBadge'
 import useAuthStore from '../../store/authStore'
+import { requireAccount } from '../../lib/guest'
 import WishPackModal from '../ui/WishPackModal'
 import lampeSvg from '../../assets/lampe.svg'
 import genieSvg from '../../assets/genie.svg'
@@ -108,6 +109,7 @@ export default function BottomTabBar() {
   }
 
   function handleCreateWish() {
+    if (requireAccount(navigate, '/wisher/create')) return
     const freeRemaining = Math.max(0, 3 - (profile?.monthly_free_used || 0))
     const totalRemaining = freeRemaining + (profile?.pack_slots || 0)
     if (totalRemaining <= 0) {

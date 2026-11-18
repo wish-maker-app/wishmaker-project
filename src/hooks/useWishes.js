@@ -94,8 +94,12 @@ export function useWishes() {
       // → faux "Aucun vœu" + cache pollué avec []. On lève NO_SESSION
       // (réessayable, ne touche ni l'affichage ni le cache) plutôt que de
       // lancer une requête anonyme vouée à revenir vide.
-      const session = await ensureFreshSession()
-      if (!session) throw new Error('NO_SESSION')
+      // Visiteur sans compte (aucun user mémorisé) : lecture anonyme de la vue
+      // publique, autorisée au rôle anon. Le garde NO_SESSION ne vaut que pour
+      // un utilisateur connecté dont la session n'est pas encore prête.
+      const guest = !useAuthStore.getState().user
+      const session = guest ? null : await ensureFreshSession()
+      if (!guest && !session) throw new Error('NO_SESSION')
       // Feed public : on lit la VUE wishes_public (coordonnees floutees ~150-300m,
       // adresse exacte masquee). Elle porte deja les donnees liees (wish_images,
       // wish_tags, wisher...) en JSON au meme format que les jointures, donc
@@ -109,7 +113,7 @@ export function useWishes() {
       if (error) throw error
       let list = (data || []).map(normalizeWish)
       // Masque les vœux des utilisateurs bloqués (dans les deux sens)
-      const blocked = await getBlockedIds()
+      const blocked = guest ? new Set() : await getBlockedIds()
       if (blocked.size) list = list.filter((w) => !blocked.has(String(w.wisher_id)))
       list.forEach(cacheWish)
       return list
@@ -158,11 +162,15 @@ export function useWishes() {
       // adresse) que si l'utilisateur en est le proprietaire (apres verrouillage
       // RLS 2.3). Necessaire pour l'edition du voeu (EditWish re-sauvegarde
       // adresse/lat/lng, qui doivent rester exacts).
-      let { data } = await withTimeout(supabase
-        .from('wishes')
-        .select(`*, wish_images(url, is_cover), wish_tags(tag), wish_tag_links(tag_id), category:categories(slug), wisher:users!wisher_id(id, prenom, nom, pseudo, type_compte, rating, is_online, avatar_url)`)
-        .eq('id', id)
-        .maybeSingle())
+      // (Visiteur sans compte : la table lui est fermée → vue publique directement.)
+      let data = null
+      if (useAuthStore.getState().user) {
+        ;({ data } = await withTimeout(supabase
+          .from('wishes')
+          .select(`*, wish_images(url, is_cover), wish_tags(tag), wish_tag_links(tag_id), category:categories(slug), wisher:users!wisher_id(id, prenom, nom, pseudo, type_compte, rating, is_online, avatar_url)`)
+          .eq('id', id)
+          .maybeSingle()))
+      }
       // Pas proprietaire → on lit la VUE publique (coords floutees, sans adresse).
       if (!data) {
         const res = await withTimeout(supabase

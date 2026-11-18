@@ -128,6 +128,13 @@ export default function Landing() {
                 {t('auth.register_email.connecter')}
               </button>
             </p>
+
+            {/* Mode visiteur : parcourir les vœux sans compte (règle App Store
+                5.1.1(v)) — le compte n'est demandé qu'au moment d'agir. */}
+            <button onClick={() => navigate('/maker')}
+              className="mx-auto text-sm font-semibold text-[#5B6BF5] py-2 underline underline-offset-4">
+              Découvrir les vœux sans compte
+            </button>
           </motion.div>
         </div>
       </div>

@@ -10,6 +10,7 @@ import 'leaflet/dist/leaflet.css'
 import BottomTabBar from '../../components/layout/BottomTabBar'
 import SnapRow from '../../components/ui/SnapRow'
 import useAuthStore from '../../store/authStore'
+import { requireAccount } from '../../lib/guest'
 import useMakerStore from '../../store/makerStore'
 import { useWishes } from '../../hooks/useWishes'
 import { useMessages } from '../../hooks/useMessages'
@@ -772,6 +773,7 @@ export default function MakerHome() {
   ), [filtered, profile?.id, skippedIds, center])
 
   function handleSwipeAccept(wish) {
+    if (requireAccount(navigate, `/maker/wish/${wish.id}`)) return
     setAcceptedWish(wish)
     setAcceptMessage('')
     setSkippedIds((prev) => new Set(prev).add(wish.id))
