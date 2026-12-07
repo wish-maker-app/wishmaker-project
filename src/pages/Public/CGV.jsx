@@ -1,16 +1,10 @@
 import { useNavigate } from 'react-router-dom'
 
 /**
- * Conditions Generales de Vente (CGV) — publiques, accessibles sans
- * authentification.
- *
- * Concernent UNIQUEMENT les services payants de la plateforme :
- * packs de voeux (Starter / Essentiel / Pro), option Urgent,
- * option Extension. Le service principal de mise en relation
- * reste gratuit.
- *
- * Template solide, a faire VALIDER PAR UN AVOCAT avant production.
- * Version 1.0.
+ * Conditions Générales de Vente (CGV) — publiques, accessibles sans
+ * authentification. Texte fourni par Wish Maker SAS (CGV_Wish_Maker_v1.3.pdf),
+ * version 1.3 en vigueur au 3 décembre 2026. Seul écart avec le PDF : option
+ * Urgent « pendant 24 heures » (durée réelle côté serveur, urgent_duration()).
  */
 export default function CGV() {
   const navigate = useNavigate()
@@ -46,109 +40,130 @@ export default function CGV() {
             Conditions Générales de Vente
           </h1>
           <p className="mt-2 text-[13px] text-[#8A8A9A]">
-            Version 1.2 — En vigueur au 21 octobre 2026
+            Version 1.3 — En vigueur au 3 décembre 2026
           </p>
 
           <div className="mt-10 flex flex-col gap-10">
 
-            <Section title="1. Préambule">
+            <Section title="Article 1 — Préambule">
               <p>
-                Les présentes Conditions Générales de Vente (ci-après « CGV ») régissent les achats effectués sur la plateforme Wish Maker, éditée par la société Wish Maker SAS (RCS Albi 104 364 047), accessible via le site <a href="https://wishmaker.fr" className="text-[#5B6BF5] hover:underline">wishmaker.fr</a>.
+                Les présentes Conditions Générales de Vente (« CGV ») régissent les achats effectués sur la plateforme Wish Maker, accessible via le site <a href="https://wishmaker.fr" className="text-[#5B6BF5] hover:underline">wishmaker.fr</a>, éditée par <strong className="font-semibold text-[#1A1A2E]">Wish Maker SAS</strong>, société par actions simplifiée au capital de 1 000 €, dont le siège social est situé 770 Chemin de la Nebrale, 81150 Labastide-de-Lévis (France), immatriculée au RCS d'Albi sous le numéro 104 364 047 (l'« Éditeur »). Contact : <a href="mailto:wm@wishmaker.fr" className="text-[#5B6BF5] hover:underline">wm@wishmaker.fr</a>.
               </p>
               <p>
-                Les présentes CGV s'appliquent <strong className="font-semibold text-[#1A1A2E]">uniquement aux services payants proposés par la Plateforme</strong> (packs de vœux, options « Urgent » et « Prolongation »). Le service principal de mise en relation entre Wishers et Makers reste gratuit et est régi par les CGU.
+                Les présentes CGV s'appliquent uniquement aux services payants proposés par la Plateforme (packs de vœux, options « Urgent » et « Prolongation »). Le service principal de mise en relation entre Wishers et Makers reste gratuit et est régi par les Conditions Générales d'Utilisation (« CGU »). Les termes définis dans les CGU ont le même sens dans les présentes CGV.
               </p>
               <p>
-                Toute commande implique l'acceptation pleine et entière des présentes CGV.
+                Toute commande implique l'acceptation des présentes CGV, que l'Utilisateur déclare avoir lues avant de valider sa commande, en cochant la case prévue à cet effet.
               </p>
             </Section>
 
-            <Section title="2. Produits proposés">
+            <Section title="Article 2 — Produits proposés">
               <p>
                 La Plateforme propose les services payants suivants :
               </p>
-              <ul className="list-disc pl-5 space-y-1.5">
-                <li><strong className="font-semibold text-[#1A1A2E]">Pack Starter</strong> — 4,99&nbsp;€ TTC : crédit de vœux supplémentaires</li>
-                <li><strong className="font-semibold text-[#1A1A2E]">Pack Essentiel</strong> — 9,99&nbsp;€ TTC : crédit de vœux supplémentaires</li>
-                <li><strong className="font-semibold text-[#1A1A2E]">Pack Pro</strong> — 15,99&nbsp;€ TTC : crédit de vœux supplémentaires</li>
-                <li><strong className="font-semibold text-[#1A1A2E]">Option « Urgent »</strong> — 1,99&nbsp;€ TTC : mise en avant prioritaire d'un vœu pendant sa durée de vie</li>
-                <li><strong className="font-semibold text-[#1A1A2E]">Option « Prolongation »</strong> — 1,99&nbsp;€ TTC : extension de la durée de vie d'un vœu</li>
+              <ul className="list-disc pl-5 flex flex-col gap-1.5">
+                <li><strong className="font-semibold text-[#1A1A2E]">Gratuit</strong> : 3 vœux offerts chaque mois, renouvelés automatiquement ;</li>
+                <li><strong className="font-semibold text-[#1A1A2E]">Pack Starter — 4,99 € TTC</strong> : 3 vœux supplémentaires, valables jusqu'à utilisation ;</li>
+                <li><strong className="font-semibold text-[#1A1A2E]">Pack Essentiel — 9,99 € TTC</strong> : 7 vœux supplémentaires, valables jusqu'à utilisation ;</li>
+                <li><strong className="font-semibold text-[#1A1A2E]">Pack Pro — 15,99 € TTC</strong> : 15 vœux supplémentaires, valables jusqu'à utilisation ;</li>
+                <li><strong className="font-semibold text-[#1A1A2E]">Option « Urgent » — 1,99 € TTC</strong> : mise en avant prioritaire d'un vœu pendant 24 heures ;</li>
+                <li><strong className="font-semibold text-[#1A1A2E]">Option « Prolongation » — 1,99 € TTC</strong> : extension de la durée de vie d'un vœu (7 jours par défaut, voir l'article 5.7 des CGU).</li>
               </ul>
               <p>
-                Wish Maker SAS se réserve le droit de modifier la composition de son catalogue à tout moment, sans que cela puisse affecter les commandes en cours.
+                L'Éditeur se réserve le droit de modifier la composition de son catalogue à tout moment, sans que cela puisse affecter les commandes en cours.
+              </p>
+              <p>
+                <strong className="font-semibold text-[#1A1A2E]">Portée des options.</strong> L'achat d'un pack ou d'une option ne garantit ni qu'un vœu recevra une réponse, ni qu'il sera réalisé, ni la qualité d'une Prestation. Il ne modifie pas le rôle de l'Éditeur défini par les CGU (service de mise en relation, sans commission sur les Récompenses).
               </p>
             </Section>
 
-            <Section title="3. Prix">
+            <Section title="Article 3 — Prix">
               <p>
                 Les prix sont indiqués en euros (€) toutes taxes comprises (TTC), TVA française applicable au taux en vigueur incluse le cas échéant.
               </p>
               <p>
-                Wish Maker SAS se réserve le droit de modifier ses prix à tout moment. Les services seront facturés sur la base des tarifs en vigueur au moment de la validation de la commande.
+                L'Éditeur se réserve le droit de modifier ses prix à tout moment. Les services sont facturés sur la base des tarifs en vigueur au moment de la validation de la commande ; une modification de prix ne s'applique pas aux commandes déjà validées.
               </p>
             </Section>
 
-            <Section title="4. Modalités de paiement">
+            <Section title="Article 4 — Modalités de paiement">
               <p>
-                Les paiements sont effectués en ligne par carte bancaire via notre prestataire de paiement <strong className="font-semibold text-[#1A1A2E]">Stripe Payments Europe Ltd.</strong>, conforme aux normes PCI-DSS.
+                Les paiements sont effectués en ligne par carte bancaire via notre prestataire de paiement Stripe Payments Europe Ltd., conforme aux normes PCI-DSS.
               </p>
               <p>
-                Dans l'application Android, les achats sont réalisés via le système de facturation de <strong className="font-semibold text-[#1A1A2E]">Google Play</strong>. Le paiement est alors encaissé par Google selon ses propres conditions d'utilisation, avec le moyen de paiement enregistré sur le compte Google de l'Utilisateur, et le reçu est émis par Google.
+                Dans l'application Android, les achats sont réalisés via le système de facturation de Google Play. Le paiement est alors encaissé par Google selon ses propres conditions d'utilisation, avec le moyen de paiement enregistré sur le compte Google de l'Utilisateur, et le reçu est émis par Google.
               </p>
               <p>
-                Wish Maker SAS ne stocke aucune donnée bancaire. Les informations de paiement sont traitées directement par Stripe ou par Google, selon leurs propres conditions et politiques de confidentialité.
+                L'Éditeur ne stocke aucune donnée bancaire. Les informations de paiement sont traitées directement par Stripe ou par Google, selon leurs propres conditions et politiques de confidentialité.
               </p>
               <p>
                 Le débit intervient immédiatement à la validation de la commande. Une facture électronique récapitulative est disponible sur demande à l'adresse <a href="mailto:wm@wishmaker.fr" className="text-[#5B6BF5] hover:underline">wm@wishmaker.fr</a>.
               </p>
             </Section>
 
-            <Section title="5. Livraison">
+            <Section title="Article 5 — Livraison">
               <p>
-                Les services proposés étant des <strong className="font-semibold text-[#1A1A2E]">contenus numériques</strong> non fournis sur un support matériel, ils sont délivrés instantanément après validation du paiement :
+                Les services proposés étant des contenus numériques non fournis sur un support matériel, ils sont délivrés instantanément après validation du paiement :
               </p>
-              <ul className="list-disc pl-5 space-y-1.5">
-                <li>Les crédits de vœux sont ajoutés immédiatement au compte de l'Utilisateur</li>
-                <li>Les options « Urgent » et « Prolongation » prennent effet immédiatement sur le vœu concerné</li>
+              <ul className="list-disc pl-5 flex flex-col gap-1.5">
+                <li>les crédits de vœux sont ajoutés immédiatement au compte de l'Utilisateur ;</li>
+                <li>les options « Urgent » et « Prolongation » prennent effet immédiatement sur le vœu concerné.</li>
               </ul>
             </Section>
 
-            <Section title="6. Droit de rétractation">
+            <Section title="Article 6 — Droit de rétractation">
               <p>
-                Conformément à l'<strong className="font-semibold text-[#1A1A2E]">article L221-28 13° du Code de la consommation</strong>, l'Utilisateur reconnaît expressément que la fourniture d'un contenu numérique non fourni sur un support matériel et débutant immédiatement après son achat (crédits de vœux ajoutés au compte, options activées sur un vœu) entraîne la <strong className="font-semibold text-[#1A1A2E]">renonciation à son droit de rétractation</strong> de 14 jours.
+                Conformément à l'article L221-28 13° du Code de la consommation, l'Utilisateur Consommateur reconnaît expressément que la fourniture d'un contenu numérique non fourni sur un support matériel et débutant immédiatement après son achat (crédits de vœux ajoutés au compte, options activées sur un vœu) entraîne la renonciation à son droit de rétractation de 14 jours.
               </p>
               <p>
-                En validant sa commande, l'Utilisateur accepte expressément cette renonciation et reconnaît avoir été informé de la perte de son droit de rétractation.
-              </p>
-            </Section>
-
-            <Section title="7. Réclamation et service après-vente">
-              <p>
-                Toute réclamation relative à une commande peut être adressée par email à <a href="mailto:wm@wishmaker.fr" className="text-[#5B6BF5] hover:underline">wm@wishmaker.fr</a>.
-              </p>
-              <p>
-                Le délai de réponse est de 48 heures ouvrées. En cas de dysfonctionnement avéré (crédits non livrés, option non activée), Wish Maker SAS s'engage à effectuer la livraison du service ou à procéder au remboursement intégral de la transaction.
+                En validant sa commande, l'Utilisateur demande expressément que l'exécution commence immédiatement, accepte cette renonciation et reconnaît avoir été informé de la perte de son droit de rétractation.
               </p>
             </Section>
 
-            <Section title="8. Médiation de la consommation">
+            <Section title="Article 7 — Crédits de vœux : durée, remboursement et fin de compte">
               <p>
-                Conformément aux articles L611-1 et suivants du Code de la consommation, en cas de litige non résolu à l'amiable, l'Utilisateur consommateur peut recourir gratuitement à un médiateur de la consommation en vue d'une résolution amiable.
+                7.1. Les crédits de vœux achetés restent valables jusqu'à leur utilisation. Les 3 vœux gratuits mensuels sont renouvelés chaque mois et ne se cumulent pas avec les crédits achetés.
               </p>
               <p>
-                L'Utilisateur peut également utiliser la plateforme européenne de règlement en ligne des litiges :{' '}
-                <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener noreferrer" className="text-[#5B6BF5] hover:underline">
-                  ec.europa.eu/consumers/odr
-                </a>.
+                7.2. Les crédits achetés ne sont pas remboursables, sauf dans les cas prévus par les présentes CGV (article 8), par l'article 7.3 ci-dessous ou par la loi.
               </p>
-            </Section>
-
-            <Section title="9. Loi applicable et juridiction compétente">
               <p>
-                Les présentes CGV sont soumises au droit français. Tout litige relatif à leur interprétation ou exécution relève de la compétence exclusive des tribunaux d'Albi (81), sous réserve des règles d'ordre public applicables aux consommateurs.
+                7.3. En cas de suspension définitive ou de résiliation de son compte décidée par l'Éditeur (article 14 des CGU), les crédits de vœux non utilisés achetés par l'Utilisateur lui sont remboursés au prorata du prix payé, sur demande adressée à <a href="mailto:wm@wishmaker.fr" className="text-[#5B6BF5] hover:underline">wm@wishmaker.fr</a> ou d'office par l'Éditeur, par le moyen de paiement utilisé lors de l'achat.
+              </p>
+              <p>
+                7.4. Si l'Utilisateur supprime son compte de sa propre initiative, les crédits non utilisés ne sont pas remboursés et sont perdus, sauf geste commercial de l'Éditeur ou droit impératif.
               </p>
             </Section>
 
+            <Section title="Article 8 — Garantie légale, réclamation et service après-vente">
+              <p>
+                8.1. <strong className="font-semibold text-[#1A1A2E]">Garantie légale de conformité.</strong> L'Éditeur est tenu de fournir les contenus et services numériques conformément à la commande et répond des défauts de conformité existant lors de la fourniture, dans les conditions des articles L224-25-1 et suivants du Code de la consommation. Le Consommateur peut demander la mise en conformité, puis, à défaut, une réduction du prix ou la résolution du contrat, selon les conditions légales.
+              </p>
+              <p>
+                8.2. <strong className="font-semibold text-[#1A1A2E]">Réclamation.</strong> Toute réclamation relative à une commande peut être adressée par e-mail à <a href="mailto:wm@wishmaker.fr" className="text-[#5B6BF5] hover:underline">wm@wishmaker.fr</a>. Le délai de réponse est de 48 heures ouvrées.
+              </p>
+              <p>
+                8.3. <strong className="font-semibold text-[#1A1A2E]">Dysfonctionnement avéré.</strong> En cas de dysfonctionnement avéré (crédits non livrés, option non activée), l'Éditeur s'engage à effectuer la livraison du service ou à procéder au remboursement intégral de la transaction.
+              </p>
+            </Section>
+
+            <Section title="Article 9 — Médiation de la consommation">
+              <p>
+                Conformément aux articles L611-1 et suivants du Code de la consommation, en cas de litige non résolu à l'amiable avec l'Éditeur, l'Utilisateur Consommateur peut recourir gratuitement à un médiateur de la consommation en vue d'une résolution amiable du litige : le Centre de la Médiation de la Consommation de Conciliateurs de Justice (CM2C), 49 rue de Ponthieu, 75008 Paris, tél. 01 89 47 00 14, e-mail <a href="mailto:litiges@cm2c.net" className="text-[#5B6BF5] hover:underline">litiges@cm2c.net</a>, site internet : <a href="https://www.cm2c.net/declarer-un-litige.php" target="_blank" rel="noopener noreferrer" className="text-[#5B6BF5] hover:underline">https://www.cm2c.net/declarer-un-litige.php</a>.
+              </p>
+            </Section>
+
+            <Section title="Article 10 — Données personnelles">
+              <p>
+                Les données nécessaires au traitement des commandes sont traitées conformément à la Politique de confidentialité, accessible à l'adresse <a href="/privacy" className="text-[#5B6BF5] hover:underline">wishmaker.fr/privacy</a>.
+              </p>
+            </Section>
+
+            <Section title="Article 11 — Loi applicable et juridiction compétente">
+              <p>
+                Les présentes CGV sont soumises au droit français. En cas de litige, les parties recherchent d'abord une solution amiable. À défaut, le Consommateur peut saisir, à son choix, la juridiction du lieu où il demeurait lors de la conclusion du contrat ou de la survenance du fait dommageable, ou toute autre juridiction compétente en vertu de la loi. Pour les Utilisateurs agissant à titre professionnel et commerçants, les tribunaux d'Albi (81) sont seuls compétents.
+              </p>
+            </Section>
           </div>
 
           {/* Footer */}
