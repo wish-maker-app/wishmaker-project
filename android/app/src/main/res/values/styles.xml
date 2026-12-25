@@ -18,5 +18,7 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <!-- Android 12+ : fond blanc derrière l'icône, même en mode sombre -->
+        <item name="windowSplashScreenBackground">@android:color/white</item>
     </style>
 </resources>

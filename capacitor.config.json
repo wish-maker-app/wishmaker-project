@@ -10,7 +10,7 @@
     "SplashScreen": {
       "launchShowDuration": 1000,
       "launchAutoHide": true,
-      "backgroundColor": "#5B6BF5",
+      "backgroundColor": "#FFFFFF",
       "showSpinner": false
     },
     "SocialLogin": {
