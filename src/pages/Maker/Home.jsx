@@ -161,7 +161,8 @@ function WishGridCard({ wish, onClick, userLat, userLng }) {
       {/* Image + distance + favori */}
       <div className="relative aspect-[4/3] bg-[#F0F0F5]">
         {coverUrl ? (
-          <img src={coverUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+          // absolute : sinon Chrome agrandit la carte quand la photo est en portrait
+          <img src={coverUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
         ) : (
           <CategoryFallback slug={wish.category_slug} iconSize={48} showLabel />
         )}
