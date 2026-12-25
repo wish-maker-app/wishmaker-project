@@ -201,7 +201,7 @@
       "quota_restants_other": "{{count}} vœux restants"
     },
     "create": {
-      "step1_titre": "Faites votre Vœux",
+      "step1_titre": "Faites votre vœu",
       "step2_titre": "Ajouter des photos",
       "step3_titre": "Ajouter une localisation",
       "step4_titre": "Ajouter des mots clefs",
