@@ -21,6 +21,7 @@ export default function AdminStats() {
   // Hydrate depuis le cache -> affichage instant a la reouverture
   const [data, setData] = useState(() => getCached('admin_stats')?.value || null)
   const [loading, setLoading] = useState(() => !getCached('admin_stats'))
+  const [realised, setRealised] = useState(() => getCached('admin_realised')?.value || null)
 
   const authTick = useAuthStore((s) => s.authTick)
   const isAdmin = !!(user && profile?.is_admin)
@@ -78,6 +79,33 @@ export default function AdminStats() {
     }
   }
 
+  // Vœux réalisés : comptés à part, get_admin_stats() ne les renvoie pas.
+  // Un échec laisse « — » dans la carte sans bloquer le reste de la page.
+  useEffect(() => {
+    if (!isAdmin) return
+    let cancelled = false
+    const base = () => supabase.from('wishes_public')
+      .select('id', { count: 'exact', head: true })
+      .eq('statut', 'realise')
+    const weekAgo = new Date(Date.now() - 7 * 86400 * 1000).toISOString()
+    ;(async () => {
+      try {
+        if (!(await ensureFreshSession())) return
+        const [all, week] = await Promise.all([
+          withTimeout(base()),
+          withTimeout(base().gte('marked_realized_at', weekAgo)),
+        ])
+        if (all.error || week.error) throw (all.error || week.error)
+        const value = { total: all.count ?? 0, week: week.count ?? 0 }
+        setCached('admin_realised', value)
+        if (!cancelled) setRealised(value)
+      } catch (err) {
+        console.warn('[admin/stats] realised:', err?.message)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [isAdmin, authTick])
+
   // Garde admin cote client (la RLS BDD + la RPC sont la vraie barriere)
   if (!isAdmin) {
     return (
@@ -131,7 +159,7 @@ export default function AdminStats() {
 
       <div className="flex-1 overflow-y-auto px-5 py-5 pb-20 flex flex-col gap-5">
 
-        {/* ── 4 KPI cards ── */}
+        {/* ── KPI cards ── */}
         <div className="grid grid-cols-2 gap-3">
           <KPICard
             label="Utilisateurs"
@@ -157,6 +185,18 @@ export default function AdminStats() {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 11l3 3L22 4" />
                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+            )}
+          />
+          <KPICard
+            label="Vœux réalisés"
+            value={realised?.total ?? '—'}
+            delta={realised?.week}
+            deltaLabel="cette semaine"
+            color="#EC4899"
+            icon={(
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1L12 2z" />
               </svg>
             )}
           />

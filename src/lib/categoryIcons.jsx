@@ -104,6 +104,18 @@ export const CATEGORY_ICONS = {
   transport: IconTransport,
 }
 
+// Noms affichés sous l'icône des cartes sans photo. En local plutôt que lus en
+// base : la table categories n'est pas lisible par les visiteurs sans compte.
+export const CATEGORY_LABELS = {
+  exauce: 'Exauce mon rêve',
+  divertis: 'Divertis-moi',
+  sauve: 'Sauve-moi',
+  delegue: 'Fais-le pour moi',
+  apprends: 'Apprends-moi',
+  soin: 'Prends soin de moi',
+  transport: 'Transporte-moi',
+}
+
 // ---------- Tokens de couleur par slug ----------
 // hue : couleur principale (bordure, icône au repos)
 // tint : fond tinté léger (carte sélectionnée)

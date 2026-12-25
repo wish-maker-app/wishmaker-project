@@ -1,5 +1,5 @@
 // Wish Maker v1.7
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
@@ -14,13 +14,13 @@ import { requireAccount } from '../../lib/guest'
 import useMakerStore from '../../store/makerStore'
 import { useWishes } from '../../hooks/useWishes'
 import { useMessages } from '../../hooks/useMessages'
-import { fuzzyCoordinates, FUZZY_RADIUS_METERS } from '../../lib/geo'
+import { fuzzyCoordinates, FUZZY_RADIUS_METERS, distanceKm, distanceLabel } from '../../lib/geo'
+import { useUserPosition } from '../../hooks/useUserPosition'
 import FavoriteButton from '../../components/ui/FavoriteButton'
 import { useFavorites } from '../../hooks/useFavorites'
 import CategoryFallback from '../../components/ui/CategoryFallback'
 import BottomSheet from '../../components/ui/BottomSheet'
 import PullToRefresh from '../../components/ui/PullToRefresh'
-import AccountTypeBadge from '../../components/ui/AccountTypeBadge'
 import { useUserTagSubscriptions } from '../../hooks/useTags'
 import { getCached, setCached } from '../../lib/wishesCache'
 import { CATEGORY_COLORS, DEFAULT_CATEGORY_COLOR, getCategorySvgHtml } from '../../lib/categoryIcons'
@@ -118,25 +118,13 @@ function SmallAvatar({ user, size = 28 }) {
   )
 }
 
-function distanceKm(lat1, lng1, lat2, lng2) {
-  const R = 6371
-  const dLat = (lat2 - lat1) * Math.PI / 180
-  const dLng = (lng2 - lng1) * Math.PI / 180
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
-
-function distanceLabel(lat1, lng1, lat2, lng2) {
-  const km = distanceKm(lat1, lng1, lat2, lng2)
-  return km < 1 ? `${Math.round(km * 1000)}m` : `${km.toFixed(1)}km`
-}
-
 function timeAgo(iso) {
   const diff = (Date.now() - new Date(iso)) / 1000
   if (diff < 60)   return 'à l\'instant'
-  if (diff < 3600) return `Il y a ${Math.floor(diff / 60)}min`
-  if (diff < 86400) return `Il y a ${Math.floor(diff / 3600)}h`
-  return `Il y a ${Math.floor(diff / 86400)} jours`
+  if (diff < 3600) return `Il y a ${Math.floor(diff / 60)} min`
+  if (diff < 86400) return `Il y a ${Math.floor(diff / 3600)} h`
+  const days = Math.floor(diff / 86400)
+  return `Il y a ${days} jour${days > 1 ? 's' : ''}`
 }
 
 // ── Carte vœu grille 2 colonnes (style maquette) ──
@@ -144,50 +132,65 @@ function WishGridCard({ wish, onClick, userLat, userLng }) {
   const coverUrl = wish.images?.[0]?.url || null
   const dist = distanceLabel(userLat, userLng, wish.latitude, wish.longitude)
 
+  // Titre et description se partagent 3 lignes : titre sur 1 ligne → 2 lignes
+  // de description, titre sur 2 lignes → 1 seule.
+  const titleRef = useRef(null)
+  const [titleOnTwoLines, setTitleOnTwoLines] = useState(false)
+  useLayoutEffect(() => {
+    const el = titleRef.current
+    if (!el) return
+    const measure = () => {
+      const lineHeight = parseFloat(getComputedStyle(el).lineHeight)
+      setTitleOnTwoLines(el.clientHeight > lineHeight * 1.5)
+    }
+    measure()
+    // Re-mesure si la largeur change ou quand la police finit de charger
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [wish.titre])
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       onClick={onClick}
-      className="bg-white rounded-2xl overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.06)] cursor-pointer"
+      className="bg-white rounded-2xl overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.06)] cursor-pointer flex flex-col min-w-0"
     >
-      {/* Cover image + avatar overlay */}
+      {/* Image + distance + favori */}
       <div className="relative aspect-[4/3] bg-[#F0F0F5]">
         {coverUrl ? (
           <img src={coverUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
         ) : (
-          <CategoryFallback slug={wish.category_slug} iconSize={56} />
+          <CategoryFallback slug={wish.category_slug} iconSize={48} showLabel />
         )}
-        {/* Avatar + prénom en overlay */}
-        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 bg-black/30 backdrop-blur-sm rounded-full pr-2.5 pl-0.5 py-0.5">
-          <SmallAvatar user={wish.wisher} size={24} />
-          <span className="text-white text-[11px] font-medium">{wish.wisher.prenom || wish.wisher.pseudo}</span>
-        </div>
-        {/* Bouton favoris en overlay top-right */}
+        {dist && (
+          <div className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/35 backdrop-blur-sm rounded-full pl-1.5 pr-2.5 py-1 text-white text-[11px] font-semibold leading-none">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
+              <circle cx="12" cy="9" r="2.5" />
+            </svg>
+            {dist}
+          </div>
+        )}
         <div className="absolute top-2 right-2">
           <FavoriteButton wish={wish} variant="overlay" size={18} />
         </div>
       </div>
 
       {/* Contenu texte */}
-      <div className="p-3 flex flex-col" style={{ minHeight: 100 }}>
-        {/* Titre + time */}
-        <div className="flex items-start justify-between gap-1 mb-1">
-          <h3 className="font-bold text-[#1A1A2E] text-[13px] leading-snug line-clamp-1 flex-1">{wish.titre}</h3>
-          <span className="text-[10px] text-[#8A8A9A] flex-shrink-0 pt-0.5">{timeAgo(wish.created_at)}</span>
-        </div>
+      <div className="p-3 flex flex-col flex-1">
+        <h3 ref={titleRef} className="font-bold text-[#1A1A2E] text-[13px] leading-snug line-clamp-2 break-words mb-1">{wish.titre}</h3>
+        <p className={`text-[#8A8A9A] text-[11px] leading-relaxed break-words ${titleOnTwoLines ? 'line-clamp-1' : 'line-clamp-2'}`}>{wish.description}</p>
 
-        {/* Description — tronquée à 2 lignes */}
-        <p className="text-[#8A8A9A] text-[11px] leading-relaxed line-clamp-2">{wish.description}</p>
-
-        {/* Distance — fixée en bas */}
-        <div className="flex items-center gap-1 text-[11px] text-[#5B6BF5] font-semibold mt-auto pt-2">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#5B6BF5"/>
-            <circle cx="12" cy="9" r="2.5" fill="white"/>
+        {/* Date — toujours alignée en bas de la carte */}
+        <div className="flex items-center gap-1 text-[11px] text-[#8A8A9A] mt-auto pt-2">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
           </svg>
-          {dist}
+          {timeAgo(wish.created_at)}
         </div>
       </div>
     </motion.div>
@@ -381,15 +384,15 @@ function SwipeCard({ wish, userLat, userLng, onSwipeRight, onSwipeLeft, isTop })
 
   return (
     <motion.div
-      style={{ x, rotate, position: 'absolute', width: '100%' }}
+      style={{ x, rotate, transformOrigin: 'bottom center' }}
       drag={isTop ? 'x' : false}
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.8}
       onDragEnd={handleDragEnd}
-      initial={{ scale: isTop ? 1 : 0.95, opacity: isTop ? 1 : 0.7 }}
-      animate={{ scale: isTop ? 1 : 0.95, opacity: isTop ? 1 : 0.7 }}
+      initial={{ scale: isTop ? 1 : 0.95, y: isTop ? 0 : 10, opacity: isTop ? 1 : 0.7 }}
+      animate={{ scale: isTop ? 1 : 0.95, y: isTop ? 0 : 10, opacity: isTop ? 1 : 0.7 }}
       exit={{ x: 300, opacity: 0, transition: { duration: 0.3 } }}
-      className="bg-white rounded-[24px] overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.12)] cursor-grab active:cursor-grabbing"
+      className="absolute inset-0 flex flex-col bg-white rounded-[24px] overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.12)] cursor-grab active:cursor-grabbing"
     >
       {/* Overlays swipe — couleur seule */}
       {isTop && (
@@ -401,17 +404,19 @@ function SwipeCard({ wish, userLat, userLng, onSwipeRight, onSwipeLeft, isTop })
         </>
       )}
 
-      {/* Image */}
-      <div className="relative h-[170px] bg-[#F0F0F5]">
+      {/* Image — prend toute la place laissée par le texte (30 % minimum) */}
+      <div className="relative flex-1 basis-0 bg-[#F0F0F5]" style={{ minHeight: '30%' }}>
         {coverUrl ? (
-          <img src={coverUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+          <img src={coverUrl} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
         ) : (
-          <CategoryFallback slug={wish.category_slug} iconSize={64} />
+          <CategoryFallback slug={wish.category_slug} iconSize={72} showLabel className="absolute inset-0" />
         )}
-        {/* Avatar + prénom en overlay (même pastille que la vue Liste) */}
-        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 bg-black/30 backdrop-blur-sm rounded-full pr-2.5 pl-0.5 py-0.5">
+        {/* Avatar + prénom + type de compte en overlay */}
+        <div className="absolute top-3 left-3 max-w-[70%] flex items-center gap-1.5 bg-black/40 backdrop-blur-sm rounded-full pr-2.5 pl-0.5 py-0.5">
           <SmallAvatar user={wish.wisher} size={24} />
-          <span className="text-white text-[11px] font-medium">{wish.wisher.prenom || wish.wisher.pseudo}</span>
+          <span className="text-white text-[11px] font-medium truncate">
+            {wish.wisher.prenom || wish.wisher.pseudo} · {wish.wisher.type_compte === 'pro' ? 'Professionnel' : 'Particulier'}
+          </span>
         </div>
         {wish.is_urgent && (
           <span className="absolute top-3 right-3 text-[11px] font-bold px-2.5 py-1 rounded-full"
@@ -421,62 +426,69 @@ function SwipeCard({ wish, userLat, userLng, onSwipeRight, onSwipeLeft, isTop })
         )}
       </div>
 
-      {/* Contenu */}
-      <div className="p-5">
-        <h3 className="font-extrabold text-[#1A1A2E] text-lg mb-1 line-clamp-2">{wish.titre}</h3>
-        <p
-          ref={descRef}
-          className={`text-[#8A8A9A] text-[13px] leading-relaxed ${descExpanded ? '' : 'line-clamp-2'}`}
-        >{wish.description}</p>
-        {descOverflows && (
-          <button
-            onPointerDownCapture={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); setDescExpanded((v) => !v) }}
-            className="text-xs font-bold text-[#5B6BF5] mb-3"
-          >
-            {descExpanded ? 'Voir moins' : 'Voir plus'}
-          </button>
-        )}
-        {!descOverflows && <div className="mb-3" />}
-
-        {/* Ligne 1 : distance + temps */}
-        <div className="flex items-center gap-3 mb-2">
-          <div className="flex items-center gap-1 text-sm text-[#5B6BF5] font-semibold">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#5B6BF5"/>
-              <circle cx="12" cy="9" r="2.5" fill="white"/>
-            </svg>
-            {dist}
-          </div>
-          <span className="text-xs text-[#8A8A9A]">{timeAgo(wish.created_at)}</span>
+      {/* Contenu — titre toujours en entier, description sur 2 lignes. Une fois
+          dépliée, la description défile dans la carte si elle ne tient pas. */}
+      <div className="p-4 flex flex-col min-h-0">
+        <h3 className="font-extrabold text-[#1A1A2E] text-lg leading-snug break-words mb-1.5 flex-shrink-0">{wish.titre}</h3>
+        <div className={`relative ${descExpanded ? 'min-h-0 overflow-y-auto' : 'flex-shrink-0'}`}>
+          <p
+            ref={descRef}
+            className="text-[#8A8A9A] text-[13px] leading-normal break-words overflow-hidden"
+            style={descExpanded ? undefined : { maxHeight: '3em' }}
+          >{wish.description}</p>
+          {descOverflows && (
+            <button
+              onPointerDownCapture={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); setDescExpanded((v) => !v) }}
+              className={`text-[13px] leading-normal font-bold text-[#5B6BF5] ${descExpanded ? '' : 'absolute right-0 bottom-0 pl-9'}`}
+              // Fondu blanc : évite de couper net un mot sous « Voir plus »
+              style={descExpanded ? undefined : { background: 'linear-gradient(to right, rgba(255,255,255,0), #fff 30px)' }}
+            >
+              {descExpanded ? 'Voir moins' : '… Voir plus'}
+            </button>
+          )}
         </div>
 
-        {/* Ligne 2 : type de compte + récompense + prestation */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <AccountTypeBadge type={wish.wisher.type_compte} />
-          {wish.type_recompense && (
-            <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full"
-              style={wish.type_recompense === 'argent'
-                ? { background: '#ECFDF5', color: '#059669' }
-                : { background: '#EFF6FF', color: '#3B82F6' }
-              }>
-              {wish.type_recompense === 'argent'
-                ? `${wish.montant_recompense ? wish.montant_recompense + '€' : 'Argent'}`
-                : 'Bon procédé'}
-            </span>
-          )}
-          {wish.prestation_type === 'devis' && (
-            <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full"
-              style={{ background: '#F3E8FF', color: '#7C3AED' }}>
-              Sur devis
-            </span>
-          )}
-          {wish.prestation_type === 'budget' && wish.prestation_montant && (
-            <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full"
-              style={{ background: '#F3E8FF', color: '#7C3AED' }}>
-              Budget {wish.prestation_montant}€
-            </span>
-          )}
+        {/* Distance + date à gauche, récompense / prestation à droite */}
+        <div className="flex items-center justify-between flex-wrap gap-x-3 gap-y-2 mt-3 flex-shrink-0">
+          <div className="flex items-center gap-1 text-[13px] text-[#8A8A9A]">
+            {dist && (
+              <>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#5B6BF5"/>
+                  <circle cx="12" cy="9" r="2.5" fill="white"/>
+                </svg>
+                <span className="text-[#5B6BF5] font-semibold">{dist}</span>
+                <span>·</span>
+              </>
+            )}
+            <span>{timeAgo(wish.created_at)}</span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap ml-auto">
+            {wish.type_recompense && (
+              <span className="text-sm font-bold px-3 py-1 rounded-full whitespace-nowrap"
+                style={wish.type_recompense === 'argent'
+                  ? { background: '#ECFDF5', color: '#059669' }
+                  : { background: '#EFF6FF', color: '#3B82F6' }
+                }>
+                {wish.type_recompense === 'argent'
+                  ? `${wish.montant_recompense ? wish.montant_recompense + ' €' : 'Argent'}`
+                  : 'Bon procédé'}
+              </span>
+            )}
+            {wish.prestation_type === 'devis' && (
+              <span className="text-sm font-bold px-3 py-1 rounded-full whitespace-nowrap"
+                style={{ background: '#F3E8FF', color: '#7C3AED' }}>
+                Sur devis
+              </span>
+            )}
+            {wish.prestation_type === 'budget' && wish.prestation_montant && (
+              <span className="text-sm font-bold px-3 py-1 rounded-full whitespace-nowrap"
+                style={{ background: '#F3E8FF', color: '#7C3AED' }}>
+                Budget {wish.prestation_montant} €
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </motion.div>
@@ -508,7 +520,8 @@ export default function MakerHome() {
   const { createConversation, sendMessage } = useMessages()
   // Hydratation depuis le cache → pas d'écran vide quand l'user revient sur la page
   const [wishes, setWishes] = useState(() => getCached('available_wishes')?.value || [])
-  const [userLocation, setUserLocation] = useState(null)
+  const userLocation = useMakerStore((s) => s.userLocation)
+  const setUserLocation = useMakerStore((s) => s.setUserLocation)
   const mapRef = useRef(null)
 
   // Géolocalisation passive (économie batterie + perf UI) :
@@ -534,7 +547,7 @@ export default function MakerHome() {
       { enableHighAccuracy: false, maximumAge: 60000 }
     )
     return () => navigator.geolocation.clearWatch(watchId)
-  }, [])
+  }, [setUserLocation])
 
   const [loadError, setLoadError] = useState(null)
   // booting : premier chargement SANS cache → on affiche un spinner au lieu d'un
@@ -683,10 +696,8 @@ export default function MakerHome() {
   // Position : géoloc temps réel > profil > fallback Toulouse.
   // Mémoïsé pour éviter une nouvelle ref [lat,lng] à chaque render (qui
   // invaliderait les useMemo en aval).
-  const center = useMemo(() => userLocation || [
-    profile?.latitude || 43.6047,
-    profile?.longitude || 1.4442,
-  ], [userLocation, profile?.latitude, profile?.longitude])
+  const [centerLat, centerLng] = useUserPosition()
+  const center = useMemo(() => [centerLat, centerLng], [centerLat, centerLng])
 
   // ⚡️ Tous les filtres/tris ci-dessous sont mémoïsés.
   // Avant : recalculés à CHAQUE render (frappe search, tick GPS, etc.)
@@ -1065,14 +1076,12 @@ export default function MakerHome() {
             </AnimatePresence>
           </PullToRefresh>
         ) : view === 'swipe' ? (
-          <div className="h-full flex flex-col items-center justify-center px-6 pt-2 pb-28 bg-[#F7F8FC]">
+          <div className="h-full flex flex-col items-center justify-center px-5 pt-4 bg-[#F7F8FC] swipe-above-tabbar">
             {swipeWishes.length > 0 ? (
-              <div className="w-full max-w-sm flex flex-col items-center">
-                {/* Pile de cartes — hauteur bornée à la hauteur réelle de la carte
-                    (cartes en position:absolute → besoin d'une hauteur explicite).
-                    Plus de flex-1 : évite le grand vide entre carte et boutons.
-                    maxHeight 58vh = filet pour petits écrans (iPhone SE). */}
-                <div className="relative w-full" style={{ height: 380, maxHeight: '58vh' }}>
+              <div className="w-full max-w-sm flex-1 min-h-0 flex flex-col items-center justify-center">
+                {/* Pile de cartes — occupe toute la hauteur entre les onglets et les
+                    boutons (cartes en absolute inset-0). Plafond pour les grands écrans. */}
+                <div className="relative w-full flex-1 min-h-0 max-h-[640px]">
                   <AnimatePresence>
                     {swipeWishes.slice(0, 2).reverse().map((wish, i, arr) => (
                       <SwipeCard
@@ -1087,10 +1096,9 @@ export default function MakerHome() {
                     ))}
                   </AnimatePresence>
                 </div>
-                {/* Boutons d'action — juste sous la carte (mt-6 ≈ 24px),
-                    plus collés à la navbar. Le pb-28 du parent dégage la
-                    bottom nav fixe + sa safe-area. */}
-                <div className="flex items-center gap-8 mt-6">
+                {/* Boutons d'action — sous la carte, au-dessus de la barre d'onglets
+                    (dégagée par .swipe-above-tabbar). */}
+                <div className="flex items-center gap-8 mt-6 flex-shrink-0">
                   <button
                     onClick={() => { if (swipeWishes[0]) handleSwipeSkip(swipeWishes[0].id) }}
                     className="w-16 h-16 rounded-full bg-white border-2 border-red-400 flex items-center justify-center shadow-lg active:scale-95 transition-transform"

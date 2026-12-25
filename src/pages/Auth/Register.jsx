@@ -12,8 +12,8 @@ import Header from '../../components/layout/Header'
 import AuthShell from '../../components/layout/AuthShell'
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
-
-const CGU_VERSION = '1.0'
+import CguCheckbox from '../../components/ui/CguCheckbox'
+import { CGU_VERSION } from '../../lib/legal'
 
 const schema = z.object({
   email: z.string().email('Email invalide'),
@@ -252,22 +252,7 @@ export default function Register() {
 
           {/* Cases RGPD */}
           <div className="flex flex-col gap-3 pt-1">
-            <label className="flex items-start gap-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={acceptCGU}
-                onChange={(e) => setAcceptCGU(e.target.checked)}
-                className="w-4 h-4 mt-0.5 rounded accent-[#5B6BF5] flex-shrink-0"
-              />
-              <span className="text-[12px] text-[#8A8A9A] leading-relaxed">
-                J'accepte les{' '}
-                <a href="/cgu" target="_blank" rel="noopener noreferrer" className="text-[#5B6BF5] font-medium hover:underline" onClick={(e) => e.stopPropagation()}>CGU</a>
-                , les{' '}
-                <a href="/cgv" target="_blank" rel="noopener noreferrer" className="text-[#5B6BF5] font-medium hover:underline" onClick={(e) => e.stopPropagation()}>CGV</a>
-                {' '}et la{' '}
-                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-[#5B6BF5] font-medium hover:underline" onClick={(e) => e.stopPropagation()}>politique de confidentialité</a>
-              </span>
-            </label>
+            <CguCheckbox checked={acceptCGU} onChange={setAcceptCGU} />
             <label className="flex items-start gap-2.5 cursor-pointer">
               <input
                 type="checkbox"

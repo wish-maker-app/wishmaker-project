@@ -3,10 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import BottomTabBar from '../../components/layout/BottomTabBar'
-import useAuthStore from '../../store/authStore'
 import { useWishes } from '../../hooks/useWishes'
 import { supabase } from '../../lib/supabase'
 import CategoryFallback from '../../components/ui/CategoryFallback'
+import useMakerStore from '../../store/makerStore'
+import { useUserPosition } from '../../hooks/useUserPosition'
+import { distanceLabel } from '../../lib/geo'
 
 function timeAgo(iso) {
   const diff = (Date.now() - new Date(iso)) / 1000
@@ -14,15 +16,6 @@ function timeAgo(iso) {
   if (diff < 3600)  return `il y a ${Math.floor(diff / 60)}min`
   if (diff < 86400) return `il y a ${Math.floor(diff / 3600)}h`
   return `il y a ${Math.floor(diff / 86400)}j`
-}
-
-function distanceLabel(lat1, lng1, lat2, lng2) {
-  const R = 6371
-  const dLat = (lat2 - lat1) * Math.PI / 180
-  const dLng = (lng2 - lng1) * Math.PI / 180
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
-  const km = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-  return km < 1 ? `${Math.round(km * 1000)}m` : `${km.toFixed(1)}km`
 }
 
 function SmallAvatar({ user, size = 24 }) {
@@ -91,11 +84,11 @@ function WishGridCard({ wish, userLat, userLng, onClick }) {
 export default function UserWishes() {
   const { userId } = useParams()
   const navigate = useNavigate()
-  const profile = useAuthStore((s) => s.profile)
   const { getWishesByUser, loading } = useWishes()
   const [wishes, setWishes] = useState([])
   const [userData, setUserData] = useState(null)
-  const [userLocation, setUserLocation] = useState(null)
+  const setUserLocation = useMakerStore((s) => s.setUserLocation)
+  const [userLat, userLng] = useUserPosition()
   const [ratings, setRatings] = useState([])
 
   // Géolocalisation en temps réel
@@ -107,7 +100,7 @@ export default function UserWishes() {
       { enableHighAccuracy: true, maximumAge: 5000 }
     )
     return () => navigator.geolocation.clearWatch(watchId)
-  }, [])
+  }, [setUserLocation])
 
   useEffect(() => {
     getWishesByUser(userId)
@@ -128,9 +121,6 @@ export default function UserWishes() {
         setRatings(data || [])
       })
   }, [userId])
-
-  const userLat = userLocation?.[0] || profile?.latitude || 43.6047
-  const userLng = userLocation?.[1] || profile?.longitude || 1.4442
 
   const realiseCount = wishes.filter(w => w.statut === 'realise').length
   const activeWishes = wishes.filter(w => w.statut !== 'realise' && w.statut !== 'annule')

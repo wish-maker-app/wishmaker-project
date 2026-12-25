@@ -145,6 +145,19 @@ html.platform-ios nav.has-safe-bottom {
   padding-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 14px)) !important;
 }
 
+/* Mode Swipe : dégage la barre d'onglets (≈ 73 px + sa marge basse, plus petite
+   sur iOS, cf. ci-dessus) + 18 px d'air sous les boutons. */
+.swipe-above-tabbar {
+  padding-bottom: calc(99px + env(safe-area-inset-bottom, 0px));
+}
+/* App native : #root réserve déjà la safe-area du bas → ne pas la recompter. */
+html.capacitor-native .swipe-above-tabbar {
+  padding-bottom: 99px;
+}
+html.platform-ios .swipe-above-tabbar {
+  padding-bottom: calc(91px + max(6px, env(safe-area-inset-bottom, 0px) - 14px) - env(safe-area-inset-bottom, 0px));
+}
+
 /* App native : les écrans d'accueil (onboarding) gardent déjà la safe-area du
    bas ; la marge supplémentaire de 48 px laissait les boutons trop hauts. */
 html.capacitor-native .onb-actions {

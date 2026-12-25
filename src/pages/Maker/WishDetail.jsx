@@ -16,7 +16,8 @@ import { supabase, withTimeout, waitForFreshSession } from '../../lib/supabase'
 import { errorMessage } from '../../lib/uiError'
 import { useWishes, getCachedWish } from '../../hooks/useWishes'
 import { useMessages } from '../../hooks/useMessages'
-import { formatLocation, fuzzyCoordinates, FUZZY_RADIUS_METERS } from '../../lib/geo'
+import { formatLocation, fuzzyCoordinates, FUZZY_RADIUS_METERS, distanceLabel } from '../../lib/geo'
+import { useUserPosition } from '../../hooks/useUserPosition'
 import { openExternal } from '../../lib/openExternal'
 import { shareLink, publicBaseUrl } from '../../lib/shareWish'
 import { blockUser } from '../../lib/blocks'
@@ -93,14 +94,6 @@ function Avatar({ user, size = 48 }) {
       )}
     </div>
   )
-}
-
-function distanceKm(lat1, lng1, lat2, lng2) {
-  const R = 6371
-  const dLat = (lat2 - lat1) * Math.PI / 180
-  const dLng = (lng2 - lng1) * Math.PI / 180
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
-  return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1)
 }
 
 function expirationInfo(expiresAt) {
@@ -206,6 +199,7 @@ export default function WishDetail() {
   const [searchParams] = useSearchParams()
   const profile = useAuthStore((s) => s.profile)
   const authTick = useAuthStore((s) => s.authTick)
+  const [userLat, userLng] = useUserPosition()
   const { getWishById, deleteWish, loading } = useWishes()
   const { createConversation, sendMessage } = useMessages()
   // Cache-first : si on a deja vu ce voeu (clic depuis un feed), on l'affiche
@@ -358,9 +352,7 @@ export default function WishDetail() {
   }
   if (!wish) return null
 
-  const userLat = profile?.latitude || 43.6047
-  const userLng = profile?.longitude || 1.4442
-  const dist = distanceKm(userLat, userLng, wish.latitude, wish.longitude)
+  const dist = distanceLabel(userLat, userLng, wish.latitude, wish.longitude)
 
   const isOwner = searchParams.get('owner') === '1' || wish.wisher_id === profile?.id
   // Vœu déjà réalisé → plus de proposition possible (CTA masqués, badge gris).
@@ -455,7 +447,13 @@ export default function WishDetail() {
       {/* Hero sticky parallax */}
       <div className="sticky top-0 z-0" style={{ height: HERO_H }}>
         {heroImage ? (
-          <motion.div className="relative h-full bg-[#F0F0F5] overflow-hidden" style={{ scale: imgScale }}>
+          <motion.div
+            role="button"
+            aria-label="Agrandir la photo"
+            onClick={() => setLightboxIndex(0)}
+            className="relative h-full bg-[#F0F0F5] overflow-hidden cursor-pointer"
+            style={{ scale: imgScale }}
+          >
             <motion.img
               src={heroImage}
               alt=""
@@ -614,7 +612,7 @@ export default function WishDetail() {
                   d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/>
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
               </svg>
-              {dist} km
+              {dist ?? '—'}
             </span>
             <span className="flex items-center gap-1">
               <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#8A8A9A">

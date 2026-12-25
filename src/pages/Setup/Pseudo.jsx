@@ -7,6 +7,8 @@ import useAuthStore from '../../store/authStore'
 import { checkContent } from '../../lib/moderation'
 import Header from '../../components/layout/Header'
 import Button from '../../components/ui/Button'
+import CguCheckbox from '../../components/ui/CguCheckbox'
+import { CGU_VERSION } from '../../lib/legal'
 
 const GRADIENT = 'linear-gradient(135deg,#5B6BF5,#9B59F5)'
 const PSEUDO_RE = /^[a-zA-Z0-9_ ]+$/
@@ -39,6 +41,10 @@ export default function SetupPseudo() {
   const [typeCompte, setTypeCompte] = useState(profile?.type_compte || 'particulier')
   const [checkState, setCheckState] = useState('idle') // idle | checking | available | taken | invalid | forbidden
   const [saving, setSaving] = useState(false)
+  // Inscription Google / Apple : aucune case n'a été cochée avant d'arriver ici
+  // (l'inscription e-mail, elle, a déjà enregistré l'acceptation).
+  const needsCgu = !!profile && !profile.cgu_accepted_at
+  const [acceptCGU, setAcceptCGU] = useState(false)
   const debounceRef = useRef(null)
 
   // Validation live du pseudo
@@ -87,12 +93,18 @@ export default function SetupPseudo() {
     if (checkState === 'taken') { toast.error('Ce pseudo est déjà pris'); return }
     if (checkState === 'forbidden') { toast.error('Ce pseudo n\'est pas autorisé'); return }
 
+    if (needsCgu && !acceptCGU) { toast.error('Accepte les CGU pour continuer'); return }
+
     setSaving(true)
     try {
       const patch = { pseudo: pseudo.trim(), type_compte: typeCompte }
       // Connexion Apple sans nom partagé : l'écran prénom/nom est sauté (règle
       // App Store), le pseudo sert alors de nom affiché sur le profil.
       if (!profile.prenom) patch.prenom = pseudo.trim()
+      if (needsCgu) {
+        patch.cgu_accepted_at = new Date().toISOString()
+        patch.cgu_version = CGU_VERSION
+      }
       const { error } = await supabase
         .from('users')
         .update(patch)
@@ -194,8 +206,10 @@ export default function SetupPseudo() {
           </div>
         </div>
 
+        {needsCgu && <CguCheckbox checked={acceptCGU} onChange={setAcceptCGU} />}
+
         <div className="mt-auto pt-6">
-          <Button onClick={handleContinue} loading={saving} disabled={!canContinue}>
+          <Button onClick={handleContinue} loading={saving} disabled={!canContinue || (needsCgu && !acceptCGU)}>
             Continuer
           </Button>
         </div>

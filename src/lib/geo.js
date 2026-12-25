@@ -83,3 +83,25 @@ export function fuzzyCoordinates(lat, lng, id, radiusMeters = FUZZY_RADIUS_METER
     (seededRandom(seed + 'lng') - 0.5) * (radiusMeters / (111320 * Math.cos((lat * Math.PI) / 180)))
   return [lat + latOffset, lng + lngOffset]
 }
+
+/** Distance à vol d'oiseau entre deux points, en km. */
+export function distanceKm(lat1, lng1, lat2, lng2) {
+  const R = 6371
+  const dLat = (lat2 - lat1) * Math.PI / 180
+  const dLng = (lng2 - lng1) * Math.PI / 180
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+/**
+ * Distance affichable : « 850 m », « 4,2 km », « 79 km ».
+ * null si l'une des deux positions est inconnue.
+ */
+export function distanceLabel(lat1, lng1, lat2, lng2) {
+  if ([lat1, lng1, lat2, lng2].some((v) => v == null)) return null
+  const km = distanceKm(lat1, lng1, lat2, lng2)
+  if (!Number.isFinite(km)) return null
+  if (km < 1) return `${Math.round(km * 1000)} m`
+  if (km < 10) return `${km.toFixed(1).replace('.', ',')} km`
+  return `${Math.round(km)} km`
+}
