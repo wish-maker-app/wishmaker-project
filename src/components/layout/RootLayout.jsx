@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import EmailVerifyBanner from '../ui/EmailVerifyBanner'
+import EmailConsentPrompt from '../ui/EmailConsentPrompt'
 
 /**
  * Layout racine monté au-dessus de toutes les routes.
@@ -10,6 +11,7 @@ import EmailVerifyBanner from '../ui/EmailVerifyBanner'
  *     après OAuth).
  *  2. Affiche le banner de vérification email pour les users non confirmés
  *     (masqué sur les écrans d'auth et setup pour ne pas surcharger).
+ *  3. Propose une seule fois les e-mails aux inscrits qui n'ont pas accepté.
  */
 export default function RootLayout() {
   useAuth()
@@ -24,6 +26,7 @@ export default function RootLayout() {
     <>
       {!hideBanner && <EmailVerifyBanner />}
       <Outlet />
+      <EmailConsentPrompt />
     </>
   )
 }

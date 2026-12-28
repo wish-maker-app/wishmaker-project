@@ -1,4 +1,11 @@
 {
+  "email_prompt": {
+    "title": "Wishes to grant near you",
+    "text": "A neighbour may need a hand. Get wishes around you and Wish Maker offers by email. Unsubscribe at any time.",
+    "yes": "Yes, please",
+    "no": "No thanks",
+    "thanks": "Thanks! Emails are on."
+  },
   "common": {
     "continuer": "Continue",
     "retour": "Back",
@@ -414,6 +421,10 @@
     "emails_off": "Off",
     "emails_subscribed": "You'll receive our emails 📬",
     "emails_unsubscribed": "You won't receive emails anymore",
+    "emails_off_title": "Turn off emails?",
+    "emails_off_text": "You'll no longer get wishes near you, Wish Maker offers or reminders when one of your wishes expires.",
+    "emails_off_keep": "Keep emails",
+    "emails_off_confirm": "Turn off",
     "password": {
       "min_chars": "Min. 6 characters",
       "no_match": "Passwords do not match",

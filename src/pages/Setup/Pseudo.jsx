@@ -8,6 +8,7 @@ import { checkContent } from '../../lib/moderation'
 import Header from '../../components/layout/Header'
 import Button from '../../components/ui/Button'
 import CguCheckbox from '../../components/ui/CguCheckbox'
+import EmailConsentCheckbox from '../../components/ui/EmailConsentCheckbox'
 import { CGU_VERSION } from '../../lib/legal'
 
 const GRADIENT = 'linear-gradient(135deg,#5B6BF5,#9B59F5)'
@@ -45,6 +46,7 @@ export default function SetupPseudo() {
   // (l'inscription e-mail, elle, a déjà enregistré l'acceptation).
   const needsCgu = !!profile && !profile.cgu_accepted_at
   const [acceptCGU, setAcceptCGU] = useState(false)
+  const [emailConsent, setEmailConsent] = useState(false)
   const debounceRef = useRef(null)
 
   // Validation live du pseudo
@@ -104,7 +106,15 @@ export default function SetupPseudo() {
       if (needsCgu) {
         patch.cgu_accepted_at = new Date().toISOString()
         patch.cgu_version = CGU_VERSION
+        if (emailConsent) {
+          patch.email_consent = true
+          patch.email_consent_at = patch.cgu_accepted_at
+        }
       }
+      // La question des e-mails vient d'être posée (ici ou à l'inscription
+      // e-mail) : EmailConsentPrompt ne la reposera pas. Seulement si la colonne
+      // existe en base, sinon l'enregistrement du pseudo échouerait.
+      if ('email_prompted_at' in profile) patch.email_prompted_at = new Date().toISOString()
       const { error } = await supabase
         .from('users')
         .update(patch)
@@ -206,7 +216,12 @@ export default function SetupPseudo() {
           </div>
         </div>
 
-        {needsCgu && <CguCheckbox checked={acceptCGU} onChange={setAcceptCGU} />}
+        {needsCgu && (
+          <div className="flex flex-col gap-3">
+            <CguCheckbox checked={acceptCGU} onChange={setAcceptCGU} />
+            <EmailConsentCheckbox checked={emailConsent} onChange={setEmailConsent} />
+          </div>
+        )}
 
         <div className="mt-auto pt-6">
           <Button onClick={handleContinue} loading={saving} disabled={!canContinue || (needsCgu && !acceptCGU)}>

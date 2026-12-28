@@ -1,4 +1,11 @@
 {
+  "email_prompt": {
+    "title": "Deseos por cumplir cerca de ti",
+    "text": "Quizá un vecino necesite que le eches una mano. Recibe por email los deseos a tu alrededor y las ofertas de Wish Maker. Puedes darte de baja en cualquier momento.",
+    "yes": "Sí, me apunto",
+    "no": "No, gracias",
+    "thanks": "¡Gracias! Los emails están activados."
+  },
   "common": {
     "continuer": "Continuar",
     "retour": "Volver",
@@ -414,6 +421,10 @@
     "emails_off": "Desactivados",
     "emails_subscribed": "Recibirás nuestros emails 📬",
     "emails_unsubscribed": "Ya no recibirás emails",
+    "emails_off_title": "¿Desactivar los emails?",
+    "emails_off_text": "Ya no recibirás los deseos cerca de ti, las ofertas de Wish Maker ni los avisos cuando caduque uno de tus deseos.",
+    "emails_off_keep": "Mantener los emails",
+    "emails_off_confirm": "Desactivar",
     "password": {
       "min_chars": "Mín. 6 caracteres",
       "no_match": "Las contraseñas no coinciden",

@@ -13,6 +13,7 @@ import AuthShell from '../../components/layout/AuthShell'
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 import CguCheckbox from '../../components/ui/CguCheckbox'
+import EmailConsentCheckbox from '../../components/ui/EmailConsentCheckbox'
 import { CGU_VERSION } from '../../lib/legal'
 
 const schema = z.object({
@@ -253,17 +254,7 @@ export default function Register() {
           {/* Cases RGPD */}
           <div className="flex flex-col gap-3 pt-1">
             <CguCheckbox checked={acceptCGU} onChange={setAcceptCGU} />
-            <label className="flex items-start gap-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={emailConsent}
-                onChange={(e) => setEmailConsent(e.target.checked)}
-                className="w-4 h-4 mt-0.5 rounded accent-[#5B6BF5] flex-shrink-0"
-              />
-              <span className="text-[12px] text-[#8A8A9A] leading-relaxed">
-                J'accepte de recevoir des emails (expiration de vœux, actualités). Désinscription possible à tout moment.
-              </span>
-            </label>
+            <EmailConsentCheckbox checked={emailConsent} onChange={setEmailConsent} />
           </div>
 
           <div className="pt-2">

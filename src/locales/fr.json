@@ -1,4 +1,11 @@
 {
+  "email_prompt": {
+    "title": "Des vœux à réaliser près de chez toi",
+    "text": "Un voisin a peut-être besoin d'un coup de main. Reçois par e-mail les vœux autour de toi et les offres Wish Maker. Désinscription à tout moment.",
+    "yes": "Oui, je veux bien",
+    "no": "Non merci",
+    "thanks": "Merci ! Les e-mails sont activés."
+  },
   "common": {
     "continuer": "Continuer",
     "retour": "Retour",
@@ -414,6 +421,10 @@
     "emails_off": "Désactivés",
     "emails_subscribed": "Tu recevras nos emails 📬",
     "emails_unsubscribed": "Tu ne recevras plus d'emails",
+    "emails_off_title": "Désactiver les e-mails ?",
+    "emails_off_text": "Tu ne recevras plus les vœux près de chez toi, les offres Wish Maker ni les rappels quand un de tes vœux expire.",
+    "emails_off_keep": "Garder les e-mails",
+    "emails_off_confirm": "Désactiver",
     "password": {
       "min_chars": "Min. 6 caractères",
       "no_match": "Les mots de passe ne correspondent pas",

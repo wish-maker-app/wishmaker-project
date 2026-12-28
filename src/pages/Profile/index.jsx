@@ -68,6 +68,33 @@ export default function Profile() {
   const [editModal, setEditModal] = useState(null) // 'password' | 'langue' | 'blocked' | null
   const [blockedList, setBlockedList] = useState([])
   const [blockedLoading, setBlockedLoading] = useState(false)
+  const [confirmEmailsOff, setConfirmEmailsOff] = useState(false)
+  const [savingEmails, setSavingEmails] = useState(false)
+
+  async function saveEmailConsent(next) {
+    const u = useAuthStore.getState().user
+    if (!u || savingEmails) return
+    setSavingEmails(true)
+    const patch = {
+      email_consent: next,
+      // On (re)pose la date au moment du consentement ; on garde
+      // l'ancienne au désabonnement (trace de l'opt-in initial).
+      email_consent_at: next ? new Date().toISOString() : (profile?.email_consent_at || null),
+      // Choix fait ici : EmailConsentPrompt ne doit pas reposer la question
+      // juste après une désactivation.
+      email_prompted_at: new Date().toISOString(),
+    }
+    try {
+      const { error } = await supabase.from('users').update(patch).eq('id', u.id)
+      if (error) throw error
+      // Reflète immédiatement dans le store → la valeur Activés/Désactivés se met à jour
+      useAuthStore.getState().setProfile({ ...useAuthStore.getState().profile, ...patch })
+      setConfirmEmailsOff(false)
+      toast.success(next ? t('profile.emails_subscribed') : t('profile.emails_unsubscribed'))
+    } catch {
+      toast.error(t('common.erreur'))
+    } finally { setSavingEmails(false) }
+  }
 
   async function loadBlocked() {
     setBlockedLoading(true)
@@ -235,30 +262,7 @@ export default function Profile() {
           icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#1A1A2E" strokeWidth="1.8"/><path d="M3 7l9 6 9-6" stroke="#1A1A2E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}
           label={t('profile.item_emails')}
           value={profile?.email_consent ? t('profile.emails_on') : t('profile.emails_off')}
-          onClick={async () => {
-            const u = useAuthStore.getState().user
-            if (!u) return
-            const next = !profile?.email_consent
-            const nowIso = new Date().toISOString()
-            try {
-              const { error } = await supabase.from('users').update({
-                email_consent: next,
-                // On (re)pose la date au moment du consentement ; on garde
-                // l'ancienne au désabonnement (trace de l'opt-in initial).
-                email_consent_at: next ? nowIso : (profile?.email_consent_at || null),
-              }).eq('id', u.id)
-              if (error) throw error
-              // Reflète immédiatement dans le store → la valeur Activés/Désactivés se met à jour
-              useAuthStore.getState().setProfile({
-                ...profile,
-                email_consent: next,
-                email_consent_at: next ? nowIso : (profile?.email_consent_at || null),
-              })
-              toast.success(next ? t('profile.emails_subscribed') : t('profile.emails_unsubscribed'))
-            } catch (err) {
-              toast.error(t('common.erreur'))
-            }
-          }}
+          onClick={() => (profile?.email_consent ? setConfirmEmailsOff(true) : saveEmailConsent(true))}
         />
 
         {isAdmin && (
@@ -424,6 +428,20 @@ export default function Profile() {
           </div>
         )}
       </EditModal>
+
+      {/* Confirmation avant de désactiver les e-mails */}
+      <BottomSheet open={confirmEmailsOff} onClose={() => setConfirmEmailsOff(false)}>
+        <div className="text-center pt-2 mb-5">
+          <h2 className="text-xl font-extrabold tracking-[-0.02em] text-[#1A1A2E]">{t('profile.emails_off_title')}</h2>
+          <p className="text-sm text-[#6F6F80] leading-relaxed mt-2">{t('profile.emails_off_text')}</p>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          <Button onClick={() => setConfirmEmailsOff(false)} disabled={savingEmails}>{t('profile.emails_off_keep')}</Button>
+          <Button variant="social" onClick={() => saveEmailConsent(false)} disabled={savingEmails}>
+            <span className="text-[13px] font-medium">{t('profile.emails_off_confirm')}</span>
+          </Button>
+        </div>
+      </BottomSheet>
 
       {/* Modal confirmation déconnexion */}
       <EditModal open={showLogoutConfirm} onClose={() => setShowLogoutConfirm(false)} title={t('profile.logout.titre')}>
