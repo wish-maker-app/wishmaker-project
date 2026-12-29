@@ -1,11 +1,11 @@
-import { useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import lampeSvg from '../../assets/lampe.svg'
 import genieSvg from '../../assets/genie.svg'
-
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=fr.wishmaker.app'
-const APP_STORE_URL = 'https://apps.apple.com/fr/app/wish-maker/id6825282159'
+import PublicHeader from '../../components/public/PublicHeader'
+import PublicWishCard, { WishCardSkeleton } from '../../components/public/PublicWishCard'
+import StoreBadges from '../../components/public/StoreBadges'
+import { usePublicWishes } from '../../hooks/usePublicWishes'
 
 /**
  * Landing publique : homepage de wishmaker.fr.
@@ -19,20 +19,6 @@ const APP_STORE_URL = 'https://apps.apple.com/fr/app/wish-maker/id6825282159'
  */
 export default function Landing() {
   const navigate = useNavigate()
-  const installRef = useRef(null)
-
-  // Sur mobile, le bouton du hero ouvre directement le bon store ; sur
-  // ordinateur il descend à la section qui propose les deux.
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
-  const mobileStoreUrl = /Android/i.test(ua)
-    ? PLAY_STORE_URL
-    : /iPhone|iPad|iPod/i.test(ua) ? APP_STORE_URL : null
-
-  function handleDownload() {
-    if (mobileStoreUrl) window.location.href = mobileStoreUrl
-    else installRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   return (
     // fixed inset-0 : on s'echappe du shell mobile 430px applique par #root
     // (cf index.css). La landing prend toute la largeur du viewport et est
@@ -40,40 +26,17 @@ export default function Landing() {
     // car le composant unmount immediatement quand l'URL change (navigate
     // depuis les boutons Se connecter / S'inscrire).
     <div
-      className="public-fixed-page fixed inset-0 z-[1000] bg-white text-[#1A1A2E] antialiased flex flex-col overflow-hidden"
+      className="pv-page public-fixed-page fixed inset-0 z-[1000] bg-white text-[#1A1A2E] antialiased flex flex-col overflow-hidden"
       style={{ width: '100vw', maxWidth: '100vw' }}
     >
 
-      {/* ── Header sticky ── */}
-      <header className="border-b border-[#EEEEF2] flex-shrink-0 bg-white/80 backdrop-blur-md z-10">
-        <div className="max-w-[1100px] mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <img src={lampeSvg} alt="" className="w-6 h-6" />
-            <span className="text-[15px] font-bold tracking-[-0.01em] text-[#1A1A2E]">Wish Maker</span>
-          </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => navigate('/auth/login')}
-              className="text-[13px] font-medium text-[#3A3A4E] hover:text-[#5B6BF5] transition-colors px-2 sm:px-3 py-1.5"
-            >
-              Se connecter
-            </button>
-            <button
-              onClick={() => navigate('/auth')}
-              className="text-[13px] font-semibold text-white px-3.5 sm:px-4 py-2 rounded-full transition-transform active:scale-95"
-              style={{ background: 'linear-gradient(135deg,#5B6BF5,#9B59F5)', boxShadow: '0 2px 8px rgba(91,107,245,0.25)' }}
-            >
-              S'inscrire
-            </button>
-          </div>
-        </div>
-      </header>
+      <PublicHeader />
 
       {/* ── Contenu scrollable ── */}
       <main className="flex-1 overflow-y-auto">
 
         {/* ━━━ Hero ━━━ */}
-        <Section className="pt-12 sm:pt-24 pb-16 sm:pb-24">
+        <Section className="pt-12 sm:pt-16 pb-12 sm:pb-14">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -107,68 +70,17 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <button
-                onClick={handleDownload}
-                className="w-full sm:w-auto h-12 px-7 rounded-full text-white font-semibold text-[14.5px] transition-transform active:scale-[0.98] flex items-center justify-center gap-2"
-                style={{ background: 'linear-gradient(135deg,#5B6BF5,#9B59F5)', boxShadow: '0 8px 24px rgba(91,107,245,0.3)' }}
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3v12M7 10l5 5 5-5" />
-                  <path d="M5 21h14" />
-                </svg>
-                Télécharger l'application
-              </button>
-              <button
-                onClick={() => navigate('/auth')}
-                className="w-full sm:w-auto h-12 px-7 rounded-full text-[#1A1A2E] font-semibold text-[14.5px] border border-[#E0E0E0] hover:border-[#5B6BF5] hover:text-[#5B6BF5] transition-colors"
-              >
-                Créer un compte gratuitement
-              </button>
-            </div>
+            <StoreBadges className="pv-stores !mt-0 !pt-0 !border-0 [&_.apple]:!h-12 [&_.google]:!h-[62px] [&_.google]:!-my-[7px]" />
 
-            <p className="mt-6 text-[12px] text-[#8A8A9A]">
-              3 vœux gratuits chaque mois · Aucune carte requise à l'inscription
-            </p>
+            <button onClick={() => navigate('/auth')} className="pv-link mt-5">
+              Ou créer un compte sur le site
+            </button>
+
+            <p className="mt-4 text-[12px] text-[#737384]">3 vœux gratuits chaque mois</p>
           </motion.div>
         </Section>
 
-        {/* ━━━ Téléchargement ━━━ */}
-        <section ref={installRef} id="install" className="py-16 sm:py-20 border-t border-[#EEEEF2]">
-          <div className="max-w-[1100px] mx-auto px-5 sm:px-8">
-            <SectionHeader
-              eyebrow="Téléchargement"
-              title="Téléchargez l'application"
-              subtitle="Wish Maker est disponible gratuitement sur iPhone et Android."
-            />
-            <div className="grid md:grid-cols-2 gap-4 max-w-[860px] mx-auto">
-              <StoreCard
-                href={APP_STORE_URL}
-                title="Sur iPhone"
-                badge={<img src="/badges/app-store.svg" alt="Télécharger dans l'App Store" width="152" height="48" className="h-12 w-auto" />}
-                iconBg="#F2F2F4"
-                icon={
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="#1A1A2E" aria-hidden="true">
-                    <path d="M17.05 12.04c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.89-1.74.03-3.35 1.01-4.25 2.57-1.81 3.14-.46 7.78 1.3 10.32.86 1.24 1.88 2.63 3.22 2.58 1.29-.05 1.78-.83 3.34-.83 1.56 0 2 .83 3.37.81 1.39-.03 2.27-1.26 3.12-2.51.98-1.44 1.39-2.83 1.41-2.9-.03-.01-2.71-1.04-2.74-4.13zM14.6 4.7c.71-.86 1.19-2.06 1.06-3.25-1.02.04-2.26.68-2.99 1.54-.66.76-1.23 1.98-1.08 3.15 1.14.09 2.3-.58 3.01-1.44z"/>
-                  </svg>
-                }
-              />
-              <StoreCard
-                href={PLAY_STORE_URL}
-                title="Sur Android"
-                // Le PNG officiel contient une marge transparente : 62px donne un badge visible de ~48px,
-                // la marge négative garde la même hauteur de ligne que le badge Apple.
-                badge={<img src="/badges/google-play.png" alt="Disponible sur Google Play" width="160" height="62" className="h-[62px] w-auto max-w-none -my-[7px]" />}
-                iconBg="#E9F9F0"
-                icon={
-                  <svg width="30" height="30" viewBox="0 0 24 24" fill="#3DDC84" aria-hidden="true">
-                    <path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 0 0 3 0V19h2v3.5a1.5 1.5 0 0 0 3 0V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8A1.5 1.5 0 0 0 2 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 3.5 8zm17 0a1.5 1.5 0 0 0-1.5 1.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 20.5 8zM15.53 2.16l1.3-1.3a.5.5 0 0 0-.7-.7l-1.48 1.48A5.96 5.96 0 0 0 12 1c-.96 0-1.86.22-2.66.62L7.86.14a.5.5 0 1 0-.7.7l1.3 1.3A5.99 5.99 0 0 0 6 7h12c0-2.02-1-3.8-2.47-4.84zM10 5.2a.7.7 0 1 1 0-1.4.7.7 0 0 1 0 1.4zm4 0a.7.7 0 1 1 0-1.4.7.7 0 0 1 0 1.4z"/>
-                  </svg>
-                }
-              />
-            </div>
-          </div>
-        </section>
+        <LatestWishes />
 
         {/* ━━━ Comment ça marche ━━━ */}
         <Section className="py-16 sm:py-20 border-t border-[#EEEEF2]">
@@ -381,7 +293,7 @@ export default function Landing() {
         <footer className="border-t border-[#EEEEF2] py-8">
           <div className="max-w-[1100px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12.5px] text-[#8A8A9A]">
             <div className="flex items-center gap-2">
-              <img src={lampeSvg} alt="" className="w-4 h-4 opacity-60" />
+              <img src="/logo.png" alt="" className="w-5 h-5" />
               <span className="font-semibold text-[#1A1A2E]">Wish Maker</span>
               <span className="text-[#D0D0D8]">·</span>
               <span>Wish Maker SAS</span>
@@ -469,18 +381,24 @@ function Step({ n, title, children }) {
   )
 }
 
-// Carte de téléchargement vers un store (section #install)
-function StoreCard({ href, title, badge, icon, iconBg }) {
+// Les derniers vœux en ligne. Rien ne s'affiche s'il n'y en a pas.
+function LatestWishes() {
+  const { wishes, error } = usePublicWishes()
+  if (error || wishes?.length === 0) return null
   return (
-    <div className="rounded-3xl border border-[#EEEEF2] bg-white p-6 sm:p-8 flex flex-col items-center text-center">
-      <span className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: iconBg }}>
-        {icon}
-      </span>
-      <p className="text-[16px] font-bold text-[#1A1A2E] mb-5">{title}</p>
-      <a href={href} target="_blank" rel="noopener noreferrer" className="block transition-transform active:scale-[0.98]">
-        {badge}
-      </a>
-    </div>
+    <section className="bg-[#F7F8FC] py-12 sm:py-14">
+      <div className="pv-wrap">
+        <div className="flex items-baseline justify-between gap-4 mb-5">
+          <h2 className="text-[22px] sm:text-[26px] font-extrabold tracking-[-0.025em]">Les derniers vœux</h2>
+          <Link to="/voeux" className="pv-link whitespace-nowrap">Voir tous les vœux</Link>
+        </div>
+        <div className="pv-grid">
+          {wishes
+            ? wishes.slice(0, 4).map((w) => <PublicWishCard key={w.id} wish={w} />)
+            : Array.from({ length: 4 }, (_, i) => <WishCardSkeleton key={i} />)}
+        </div>
+      </div>
+    </section>
   )
 }
 
