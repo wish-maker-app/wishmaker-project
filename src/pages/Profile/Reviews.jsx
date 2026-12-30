@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import Header from '../../components/layout/Header'
+import ProfileSub from '../../components/desktop/ProfileSub'
 import useAuthStore from '../../store/authStore'
 import { supabase } from '../../lib/supabase'
 
@@ -200,8 +200,7 @@ export default function Reviews() {
   ]
 
   return (
-    <div className="h-screen bg-white flex flex-col">
-      <Header title={t('profile.reviews.titre')} onBack={() => navigate('/profile')} />
+    <ProfileSub title={t('profile.reviews.titre')}>
 
       <div className="flex-1 overflow-y-auto">
         {/* TABS underline pleine largeur */}
@@ -303,6 +302,6 @@ export default function Reviews() {
           </AnimatePresence>
         )}
       </div>
-    </div>
+    </ProfileSub>
   )
 }

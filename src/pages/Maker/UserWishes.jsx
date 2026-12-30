@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
+import useDesktop from '../../hooks/useDesktop'
+import DeskPage from '../../components/desktop/DeskPage'
+import { BackIcon } from '../../components/public/icons'
 import BottomTabBar from '../../components/layout/BottomTabBar'
 import { useWishes } from '../../hooks/useWishes'
 import { supabase } from '../../lib/supabase'
@@ -83,6 +86,7 @@ function WishGridCard({ wish, userLat, userLng, onClick }) {
 
 export default function UserWishes() {
   const { userId } = useParams()
+  const desktop = useDesktop()
   const navigate = useNavigate()
   const { getWishesByUser, loading } = useWishes()
   const [wishes, setWishes] = useState([])
@@ -124,6 +128,98 @@ export default function UserWishes() {
 
   const realiseCount = wishes.filter(w => w.statut === 'realise').length
   const activeWishes = wishes.filter(w => w.statut !== 'realise' && w.statut !== 'annule')
+
+  // ─── Blocs communs au téléphone et à l'ordinateur ───
+  const cards = loading ? (
+          <div className="flex items-center justify-center py-10">
+            <div className="w-6 h-6 rounded-full border-[3px] border-[#5B6BF5] border-t-transparent animate-spin" />
+          </div>
+        ) : activeWishes.length > 0 ? (
+          <div className="pv-people grid grid-cols-2 gap-3">
+            {activeWishes.map((wish) => (
+              <WishGridCard
+                key={wish.id}
+                wish={wish}
+                userLat={userLat}
+                userLng={userLng}
+                onClick={() => navigate(`/maker/wish/${wish.id}`)}
+              />
+            ))}
+          </div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex flex-col items-center py-12 gap-2"
+          >
+            <span className="text-[40px]">✨</span>
+            <p className="text-[15px] font-medium text-[#AAA]">Aucun vœu actif</p>
+          </motion.div>
+        )
+
+  const reviews = ratings.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            {ratings.map((r) => (
+              <div key={r.id} className="bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
+                <div className="flex items-center gap-2.5 mb-2">
+                  <SmallAvatar user={r.from_user} size={32} />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-[#1A1A2E]">{r.from_user?.prenom}</p>
+                    <p className="text-[11px] text-[#8A8A9A]">{timeAgo(r.created_at)}</p>
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill={i <= Math.round(r.note) ? '#F5C542' : '#E0E0E0'}>
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                      </svg>
+                    ))}
+                  </div>
+                </div>
+                {r.commentaire && (
+                  <p className="text-[13px] text-[#4A4A5A] leading-relaxed">{r.commentaire}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex flex-col items-center py-8 gap-2"
+          >
+            <span className="text-[32px]">💬</span>
+            <p className="text-[14px] font-medium text-[#AAA]">Aucun avis pour le moment</p>
+          </motion.div>
+        )
+
+  if (desktop) {
+    const stats = [[wishes.length, 'Vœux publiés'], [realiseCount, 'Réalisés'], [userData?.rating > 0 ? userData.rating : '—', 'Évaluation']]
+    return (
+      <DeskPage>
+        <div className="pv-wrap pv-body">
+          <button type="button" className="pv-back" onClick={() => navigate(-1)}><BackIcon size={16} stroke={2.4} />Retour</button>
+          <div className="pv-user">
+            <section className="pv-panel">
+              {userData && (
+                <>
+                  <SmallAvatar user={userData} size={84} />
+                  <h1>{userData.pseudo || `user_${(userData.id || '0000').slice(0, 4)}`}</h1>
+                  <p>{userData.type_compte === 'pro' ? 'Professionnel' : 'Particulier'}</p>
+                  <dl>{stats.map(([n, label]) => <div key={label}><dd>{n}</dd><dt>{label}</dt></div>)}</dl>
+                </>
+              )}
+            </section>
+            <div>
+              <h2>Ses vœux ({activeWishes.length})</h2>
+              {cards}
+              <h2>Avis ({ratings.length})</h2>
+              {reviews}
+            </div>
+          </div>
+        </div>
+      </DeskPage>
+    )
+  }
 
   return (
     <div className="h-screen bg-[#F7F7FA] flex flex-col overflow-y-auto" style={{ paddingBottom: 90 }}>
@@ -215,32 +311,7 @@ export default function UserWishes() {
 
       {/* Wish cards — grille 2 colonnes */}
       <div className="px-5">
-        {loading ? (
-          <div className="flex items-center justify-center py-10">
-            <div className="w-6 h-6 rounded-full border-[3px] border-[#5B6BF5] border-t-transparent animate-spin" />
-          </div>
-        ) : activeWishes.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3">
-            {activeWishes.map((wish) => (
-              <WishGridCard
-                key={wish.id}
-                wish={wish}
-                userLat={userLat}
-                userLng={userLng}
-                onClick={() => navigate(`/maker/wish/${wish.id}`)}
-              />
-            ))}
-          </div>
-        ) : (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center py-12 gap-2"
-          >
-            <span className="text-[40px]">✨</span>
-            <p className="text-[15px] font-medium text-[#AAA]">Aucun vœu actif</p>
-          </motion.div>
-        )}
+        {cards}
       </div>
 
       {/* Section Avis */}
@@ -251,40 +322,7 @@ export default function UserWishes() {
             {ratings.length}
           </span>
         </h2>
-        {ratings.length > 0 ? (
-          <div className="flex flex-col gap-3">
-            {ratings.map((r) => (
-              <div key={r.id} className="bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
-                <div className="flex items-center gap-2.5 mb-2">
-                  <SmallAvatar user={r.from_user} size={32} />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-[#1A1A2E]">{r.from_user?.prenom}</p>
-                    <p className="text-[11px] text-[#8A8A9A]">{timeAgo(r.created_at)}</p>
-                  </div>
-                  <div className="flex items-center gap-0.5">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill={i <= Math.round(r.note) ? '#F5C542' : '#E0E0E0'}>
-                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                      </svg>
-                    ))}
-                  </div>
-                </div>
-                {r.commentaire && (
-                  <p className="text-[13px] text-[#4A4A5A] leading-relaxed">{r.commentaire}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center py-8 gap-2"
-          >
-            <span className="text-[32px]">💬</span>
-            <p className="text-[14px] font-medium text-[#AAA]">Aucun avis pour le moment</p>
-          </motion.div>
-        )}
+        {reviews}
       </div>
 
       <BottomTabBar />

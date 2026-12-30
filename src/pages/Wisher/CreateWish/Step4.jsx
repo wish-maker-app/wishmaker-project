@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import Header from '../../../components/layout/Header'
 import Button from '../../../components/ui/Button'
 import KeywordPicker from '../../../components/ui/KeywordPicker'
+import useDesktop from '../../../hooks/useDesktop'
+import WishSteps from '../../../components/desktop/WishSteps'
 import useWishFormStore from '../../../store/wishFormStore'
 import { useCatalog } from '../../../hooks/useTags'
 
@@ -91,6 +93,7 @@ function deriveCategory(tagIds, categoryTags, categories) {
 export default function Step4() {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const desktop = useDesktop()
   const {
     titre, description,
     tag_ids: savedTagIds,
@@ -102,8 +105,7 @@ export default function Step4() {
 
   const suggestedTags = useSuggestedTags(`${titre} ${description}`, tags, selectedTagIds)
 
-  function handleContinue() {
-    if (selectedTagIds.length === 0) return
+  function saveTags() {
     // Catégorie dérivée du premier mot-clé (invisible pour l'user, sert juste au visuel)
     const derivedCategoryId = deriveCategory(selectedTagIds, categoryTags, categories)
     // Labels des tags sélectionnés (rétrocompat avec l'ancien champ tags string[])
@@ -115,17 +117,17 @@ export default function Step4() {
       tag_ids: selectedTagIds,
       tags: tagLabels,
     })
+  }
+
+  function handleContinue() {
+    if (selectedTagIds.length === 0) return
+    saveTags()
     navigate('/wisher/create/recap')
   }
 
   const canContinue = selectedTagIds.length >= 1
 
-  return (
-    <div className="h-screen bg-white flex flex-col">
-      <Header title={t('wisher.create.keywords.header')} onBack={() => navigate('/wisher/create/3')} />
-      <StepProgress current={4} />
-
-      {!loaded ? (
+  const pending = (
         error ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
             <p className="text-sm font-bold text-[#1A1A2E]">Impossible de charger les mots-clés</p>
@@ -143,6 +145,26 @@ export default function Step4() {
             <div className="w-5 h-5 rounded-full border-[2px] border-[#5B6BF5] border-t-transparent animate-spin" />
           </div>
         )
+  )
+
+  if (desktop) {
+    return (
+      <WishSteps step={4} title={t('desktop.mots_titre')} intro={t('desktop.mots_intro')} onLeave={saveTags}
+        footer={{ label: t('common.continuer'), disabled: !canContinue || !loaded, onClick: handleContinue }}>
+        {loaded
+          ? <KeywordPicker value={selectedTagIds} onChange={setSelectedTagIds} max={MAX_KEYWORDS} suggestedTags={suggestedTags} inline />
+          : pending}
+      </WishSteps>
+    )
+  }
+
+  return (
+    <div className="h-screen bg-white flex flex-col">
+      <Header title={t('wisher.create.keywords.header')} onBack={() => navigate('/wisher/create/3')} />
+      <StepProgress current={4} />
+
+      {!loaded ? (
+        pending
       ) : (
         <motion.div
           initial={{ opacity: 0, y: 12 }}

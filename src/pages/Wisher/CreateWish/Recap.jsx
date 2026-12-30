@@ -5,6 +5,9 @@ import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion'
 import BottomSheet from '../../../components/ui/BottomSheet'
 import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
+import useDesktop from '../../../hooks/useDesktop'
+import WishSteps from '../../../components/desktop/WishSteps'
+import RewardFields from '../../../components/desktop/RewardFields'
 import useWishFormStore from '../../../store/wishFormStore'
 import { useWishes } from '../../../hooks/useWishes'
 import useAuthStore from '../../../store/authStore'
@@ -28,6 +31,7 @@ const sectionVariants = {
 export default function Recap() {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const desktop = useDesktop()
   const profile = useAuthStore((s) => s.profile)
   const {
     titre, description, images, adresse, quartier, ville, code_postal, latitude, longitude,
@@ -61,7 +65,7 @@ export default function Recap() {
   const categorySlug = categories.find((c) => c.id === category_id)?.slug
 
   const scrollRef = useRef(null)
-  const { scrollY } = useScroll({ container: scrollRef })
+  const { scrollY } = useScroll({ container: desktop ? undefined : scrollRef })
   const imgScale = useTransform(scrollY, [0, HERO_H], [1, 1.12])
   const imgOpacity = useTransform(scrollY, [0, HERO_H * 0.6], [1, 0.6])
 
@@ -109,6 +113,11 @@ export default function Recap() {
     }
   }
 
+  function saveReward() {
+    setRecompense(recompenseType, recompenseType === 'argent' ? parseFloat(montant) || null : null, bonProcedeText)
+    setPrestation(prestationType, prestationType === 'budget' ? parseFloat(prestationMontant) || null : null)
+  }
+
   function buildWishPayload(urgent) {
     return {
       titre, description, latitude, longitude, adresse, quartier, ville, code_postal, tags, images,
@@ -123,8 +132,7 @@ export default function Recap() {
 
   // Publication SANS paiement (vœu normal, ou "publier sans l'option urgent").
   async function doPublish(urgent) {
-    setRecompense(recompenseType, recompenseType === 'argent' ? parseFloat(montant) || null : null, bonProcedeText)
-    setPrestation(prestationType, prestationType === 'budget' ? parseFloat(prestationMontant) || null : null)
+    saveReward()
     try {
       const wish = await createWish(buildWishPayload(urgent))
       if (wish?._failedUploads?.length) {
@@ -146,8 +154,7 @@ export default function Recap() {
   async function prepareUrgentPayment() {
     if (urgentWishId || preparingUrgent) return
     setPreparingUrgent(true)
-    setRecompense(recompenseType, recompenseType === 'argent' ? parseFloat(montant) || null : null, bonProcedeText)
-    setPrestation(prestationType, prestationType === 'budget' ? parseFloat(prestationMontant) || null : null)
+    saveReward()
     try {
       const wish = await createWish(buildWishPayload(false))
       if (wish?._failedUploads?.length) {
@@ -172,6 +179,95 @@ export default function Recap() {
     setIsUrgent(false)
     toast.success(applied ? t('wisher.create.recap.succes_urgent') : 'Vœu publié.')
     navigate('/wisher/create/success')
+  }
+
+  const urgentModal = (
+      <BottomSheet
+        open={showUrgentModal}
+        onClose={() => {
+          // En phase paiement, le vœu est DÉJÀ créé (non urgent) → fermer = le
+          // publier sans l'option urgent (évite un vœu fantôme + un double-clic).
+          if (urgentWishId) finishUrgentFlow(false)
+          else setShowUrgentModal(false)
+        }}
+      >
+              <div className="text-center mb-4">
+                <span className="text-4xl mb-2 block">{'\u26A1'}</span>
+                <h2 className="text-lg font-bold text-[#1A1A2E]">{t('wisher.create.recap.modal_urgent_titre')}</h2>
+                <p className="text-sm text-[#8A8A9A] mt-1">
+                  {urgentWishId
+                    ? 'Paiement s\u00E9curis\u00E9 de 1,99 \u20AC pour mettre ton v\u0153u en avant 24h.'
+                    : t('wisher.create.recap.modal_urgent_sub')}
+                </p>
+              </div>
+              {!urgentWishId ? (
+                <>
+                  <div className="rounded-2xl bg-[#FFF7ED] border border-[#FFEDD5] p-4 mb-5 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-bold text-[#1A1A2E]">{t('wisher.create.recap.modal_urgent_option')}</p>
+                      <p className="text-xs text-[#8A8A9A]">{t('wisher.create.recap.modal_urgent_option_sub')}</p>
+                    </div>
+                    <p className="text-xl font-bold text-[#F59E0B]">1,99€</p>
+                  </div>
+                  <button
+                    onClick={prepareUrgentPayment}
+                    disabled={preparingUrgent || publishing}
+                    className="w-full h-[52px] rounded-full text-white font-bold text-[15px] disabled:opacity-50 mb-3"
+                    style={{ background: 'linear-gradient(135deg,#F59E0B,#F97316)' }}
+                  >
+                    {preparingUrgent ? t('wisher.create.recap.btn_publication') : t('wisher.create.recap.modal_urgent_pay')}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowUrgentModal(false)
+                      setIsUrgent(false)
+                      doPublish(false)
+                    }}
+                    className="w-full text-sm text-[#8A8A9A] text-center py-2"
+                  >
+                    {t('wisher.create.recap.modal_urgent_skip')}
+                  </button>
+                </>
+              ) : (
+                // Phase 2 : paiement Stripe de l'option urgent_boost sur le vœu
+                // déjà créé (apply-purchase → make_urgent côté serveur).
+                <PaymentForm
+                  type="urgent_boost"
+                  wish_id={urgentWishId}
+                  submitLabel="Payer 1,99 €"
+                  onSuccess={async (pi) => {
+                    try { await applyPurchase(pi.id) } catch (e) { console.error('[urgent applyPurchase]', e) }
+                    finishUrgentFlow(true)
+                  }}
+                  onCancel={() => finishUrgentFlow(false)}
+                />
+              )}
+      </BottomSheet>
+  )
+
+  if (desktop) {
+    const busy = publishing || submitting
+    return (
+      <WishSteps step={5} title={t('wisher.create.recap.recompense_titre')} modals={urgentModal} urgent={isUrgent} onLeave={saveReward}
+        live={{ ...buildWishPayload(isUrgent) }}
+        footer={{
+          label: busy ? t('wisher.create.recap.btn_publication') : t(isUrgent ? 'wisher.create.recap.btn_publier_urgent' : 'wisher.create.recap.btn_publier'),
+          disabled: busy,
+          onClick: handlePublish,
+        }}>
+        <RewardFields
+          type={recompenseType} setType={setRecompenseType} amount={montant} setAmount={setMontant}
+          service={prestationType} setService={setPrestationType} serviceAmount={prestationMontant} setServiceAmount={setPrestationMontant}
+        />
+        <button type="button" className="pv-boost" aria-pressed={isUrgent} onClick={() => setIsUrgent(!isUrgent)}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" /></svg>
+          <span>{t(isUrgent ? 'wisher.create.recap.urgent_active' : 'wisher.create.recap.urgent_mettre')}<small>{t('wisher.create.recap.urgent_sub')}</small></span>
+          <b>1,99 €</b>
+          <i aria-hidden="true" />
+        </button>
+        <p>{t('wisher.create.recap.disclaimer')}</p>
+      </WishSteps>
+    )
   }
 
   return (
@@ -513,67 +609,7 @@ export default function Recap() {
       </div>
 
       {/* Modal paiement urgent (option urgent — applique au bon procédé OU argent) */}
-      <BottomSheet
-        open={showUrgentModal}
-        onClose={() => {
-          // En phase paiement, le vœu est DÉJÀ créé (non urgent) → fermer = le
-          // publier sans l'option urgent (évite un vœu fantôme + un double-clic).
-          if (urgentWishId) finishUrgentFlow(false)
-          else setShowUrgentModal(false)
-        }}
-      >
-              <div className="text-center mb-4">
-                <span className="text-4xl mb-2 block">{'\u26A1'}</span>
-                <h2 className="text-lg font-bold text-[#1A1A2E]">{t('wisher.create.recap.modal_urgent_titre')}</h2>
-                <p className="text-sm text-[#8A8A9A] mt-1">
-                  {urgentWishId
-                    ? 'Paiement s\u00E9curis\u00E9 de 1,99 \u20AC pour mettre ton v\u0153u en avant 24h.'
-                    : t('wisher.create.recap.modal_urgent_sub')}
-                </p>
-              </div>
-              {!urgentWishId ? (
-                <>
-                  <div className="rounded-2xl bg-[#FFF7ED] border border-[#FFEDD5] p-4 mb-5 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-bold text-[#1A1A2E]">{t('wisher.create.recap.modal_urgent_option')}</p>
-                      <p className="text-xs text-[#8A8A9A]">{t('wisher.create.recap.modal_urgent_option_sub')}</p>
-                    </div>
-                    <p className="text-xl font-bold text-[#F59E0B]">1,99€</p>
-                  </div>
-                  <button
-                    onClick={prepareUrgentPayment}
-                    disabled={preparingUrgent || publishing}
-                    className="w-full h-[52px] rounded-full text-white font-bold text-[15px] disabled:opacity-50 mb-3"
-                    style={{ background: 'linear-gradient(135deg,#F59E0B,#F97316)' }}
-                  >
-                    {preparingUrgent ? t('wisher.create.recap.btn_publication') : t('wisher.create.recap.modal_urgent_pay')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowUrgentModal(false)
-                      setIsUrgent(false)
-                      doPublish(false)
-                    }}
-                    className="w-full text-sm text-[#8A8A9A] text-center py-2"
-                  >
-                    {t('wisher.create.recap.modal_urgent_skip')}
-                  </button>
-                </>
-              ) : (
-                // Phase 2 : paiement Stripe de l'option urgent_boost sur le vœu
-                // déjà créé (apply-purchase → make_urgent côté serveur).
-                <PaymentForm
-                  type="urgent_boost"
-                  wish_id={urgentWishId}
-                  submitLabel="Payer 1,99 €"
-                  onSuccess={async (pi) => {
-                    try { await applyPurchase(pi.id) } catch (e) { console.error('[urgent applyPurchase]', e) }
-                    finishUrgentFlow(true)
-                  }}
-                  onCancel={() => finishUrgentFlow(false)}
-                />
-              )}
-      </BottomSheet>
+      {urgentModal}
     </div>
   )
 }

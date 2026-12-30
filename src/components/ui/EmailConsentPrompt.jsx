@@ -9,7 +9,7 @@ import useAuthStore from '../../store/authStore'
 import BottomSheet from './BottomSheet'
 import Button from './Button'
 
-const HOME_PATHS = ['/maker', '/wisher']
+const HOME_PATHS = ['/maker', '/wisher', '/voeux']
 const OPEN_DELAY_MS = 2500
 
 // Une seule vérification par compte et par ouverture de l'app.

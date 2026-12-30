@@ -20,6 +20,11 @@ import { getCached, setCached } from '../../lib/wishesCache'
 import lampeGenieIcon from '../../assets/lampe-genie.svg'
 import CategoryFallback from '../../components/ui/CategoryFallback'
 import { CATEGORY_ICONS, CATEGORY_COLORS } from '../../lib/categoryIcons'
+import useDesktop from '../../hooks/useDesktop'
+import DeskPage from '../../components/desktop/DeskPage'
+import SpaceTag from '../../components/desktop/SpaceTag'
+import MakeWishBanner from '../../components/desktop/MakeWishBanner'
+import { CloseIcon } from '../../components/public/icons'
 
 // Slugs des exemples de voeux (couleur + icone par categorie).
 // Les textes sont dans i18n : wisher.home.exemples (FR/EN/ES).
@@ -289,6 +294,7 @@ function WishCard({ wish, onExtend, onMakeUrgent, onDelete, onConfirmRealization
 
 export default function WisherHome() {
   const navigate = useNavigate()
+  const desktop = useDesktop()
   const { t } = useTranslation()
   const user = useAuthStore((s) => s.profile)
   const authTick = useAuthStore((s) => s.authTick)
@@ -373,7 +379,7 @@ export default function WisherHome() {
       el.removeEventListener('mouseup', onMouseUp)
       el.removeEventListener('mousemove', onMouseMove)
     }
-  }, [showTip]) // re-attache si le carrousel apparait/disparait
+  }, [showTip, desktop]) // re-attache si le carrousel apparait/disparait
 
   const [, setTick] = useState(0)
 
@@ -593,6 +599,213 @@ export default function WisherHome() {
     } finally { setActionLoading(false) }
   }
 
+  // ─── Blocs communs au téléphone et à l'ordinateur ───
+  const totalRemaining = Math.max(0, 3 - (user.monthly_free_used || 0)) + (user.pack_slots || 0)
+
+  function makeWish() {
+    if (totalRemaining <= 0) setShowPackModal(true)
+    else navigate('/wisher/create')
+  }
+
+  function hideTip() {
+    setShowTip(false)
+    localStorage.setItem('wishmaker-tip-dismissed', 'true')
+  }
+
+  const cards = (
+    <AnimatePresence mode="popLayout">
+      {loading ? (
+        <div className="alone flex items-center justify-center py-10">
+          <div className="w-6 h-6 rounded-full border-3 border-[#5B6BF5] border-t-transparent animate-spin" />
+        </div>
+      ) : filtered.length > 0 ? (
+        filtered.map((wish) => (
+          <WishCard
+            key={wish.id}
+            wish={wish}
+            onExtend={(w) => setModal({ type: 'extend', wish: w })}
+            onMakeUrgent={(w) => setModal({ type: 'urgent', wish: w })}
+            onDelete={(w) => setModal({ type: 'delete', wish: w })}
+            onConfirmRealization={async (w) => {
+              try {
+                await confirmRealization(w.id)
+                toast.success('Vœu confirmé comme réalisé ! 🎉')
+                const updated = await getMyWishes()
+                setWishes(updated)
+                setCached('my_wishes', updated)
+              } catch (err) {
+                toast.error(err?.message === 'NO_SESSION' ? 'Synchronisation en cours, la liste va se mettre à jour.' : errorMessage(err, 'Erreur'))
+              }
+            }}
+          />
+        ))
+      ) : (
+        <motion.div
+          key="empty"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="alone flex flex-col items-center justify-center py-16 gap-3"
+        >
+          <div className="w-16 h-16 rounded-full bg-[#EEF0FF] flex items-center justify-center">
+            <span className="text-3xl">
+              {activeTab === 'en_attente' ? '✨' : activeTab === 'realise' ? '🎉' : '📭'}
+            </span>
+          </div>
+          <p className="text-[#1A1A2E] font-bold text-sm">Aucun vœu ici pour le moment</p>
+          <p className="text-[#8A8A9A] text-xs text-center max-w-[220px]">
+            {activeTab === 'en_attente'
+              ? 'Crée ton premier vœu et laisse la magie opérer !'
+              : activeTab === 'realise'
+                ? 'Tes vœux réalisés apparaîtront ici.'
+                : 'Tes vœux annulés apparaîtront ici.'}
+          </p>
+          {activeTab === 'en_attente' && (
+            <button
+              onClick={() => navigate('/wisher/create')}
+              className="mt-1 px-6 h-10 rounded-full text-sm font-semibold text-white"
+              style={{ background: 'linear-gradient(135deg,#5B6BF5,#9B59F5)' }}
+            >
+              Créer un vœu
+            </button>
+          )}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+
+  const modals = (
+    <>
+      {/* Modals */}
+      <AnimatePresence>
+        {modal?.type === 'extend' && (
+          <ConfirmModal
+            open
+            onClose={() => setModal(null)}
+            title={t('wisher.home.modal_prolonger_titre')}
+            description={t('wisher.home.modal_prolonger_desc', { duration: formatDuration(wishDurationHours, t) })}
+            price="1,99€"
+            buttonLabel={t('wisher.home.modal_prolonger_btn')}
+            onConfirm={handleExtend}
+            loading={actionLoading}
+          />
+        )}
+        {modal?.type === 'urgent' && (
+          <ConfirmModal
+            open
+            onClose={() => setModal(null)}
+            title={t('wisher.home.modal_urgent_titre')}
+            description={t('wisher.home.modal_urgent_desc')}
+            price="1,99€"
+            buttonLabel={t('wisher.home.modal_urgent_btn')}
+            onConfirm={handleMakeUrgent}
+            loading={actionLoading}
+          />
+        )}
+        {modal?.type === 'delete' && (
+          <ConfirmModal
+            open
+            onClose={() => setModal(null)}
+            title={t('wisher.home.modal_delete_titre')}
+            description={t('wisher.home.modal_delete_desc')}
+            price=""
+            buttonLabel={t('wisher.home.modal_delete_btn')}
+            onConfirm={handleDelete}
+            loading={actionLoading}
+            danger
+          />
+        )}
+      </AnimatePresence>
+
+      <WishPackModal
+        open={showPackModal}
+        onClose={() => setShowPackModal(false)}
+        // Apres un achat de pack, on NE force PAS la navigation vers /wisher/create.
+        // L'user reste sur sa page actuelle, libre de choisir quand creer son voeu.
+        onSuccess={() => setShowPackModal(false)}
+      />
+
+      {/* Modal paiement Stripe (Urgent 1,99€ / Prolongation 1,99€) */}
+      <BottomSheet open={!!paymentModal} onClose={handlePaymentCancel} maxHeight="90vh">
+        {paymentModal && (
+          <>
+            <div className="text-center mb-5">
+              <h2 className="text-lg font-bold text-[#1A1A2E]">{paymentModal.label}</h2>
+              <p className="text-sm text-[#8A8A9A] mt-1">
+                {paymentModal.type === 'urgent_boost'
+                  ? 'Votre vœu sera mis en avant pendant 24h'
+                  : `Votre vœu sera prolongé de ${formatDuration(wishDurationHours, t)}`}
+              </p>
+            </div>
+            <PaymentForm
+              type={paymentModal.type}
+              wish_id={paymentModal.wish_id}
+              onSuccess={handlePaymentSuccess}
+              onCancel={handlePaymentCancel}
+              submitLabel="Payer 1,99€"
+            />
+          </>
+        )}
+      </BottomSheet>
+    </>
+  )
+
+  if (desktop) {
+    const examples = t('wisher.home.exemples', { returnObjects: true })
+    const done = realizedLoaded && realized.length
+      ? realized.map((w) => ({ key: w.id, text: w.titre, slug: w.category_slug, cover: w.images?.find((im) => im.is_cover)?.url || w.images?.[0]?.url }))
+      : (Array.isArray(examples) ? examples : []).map((text, i) => ({ key: i, text: `« ${text} »`, slug: WISH_EXAMPLE_SLUGS[i] }))
+    return (
+      <DeskPage modals={modals}>
+        <div className="pv-wrap pv-body">
+          <SpaceTag space="wisher" />
+          <h1 className="pv-title">{t('wisher.home.section_mes_voeux')}</h1>
+          <MakeWishBanner title={t('wisher.home.faire_voeu')} onClick={makeWish} />
+
+          <div className="pv-tabs">
+            {TABS.map((tab) => (
+              <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}>
+                {TAB_LABELS_T[tab]}<em>{tabCounts[tab]}</em>
+              </button>
+            ))}
+          </div>
+
+          <div className="pv-two">
+            <div className="pv-mine">{cards}</div>
+            <aside>
+              <section className="pv-panel">
+                <h2>{t('wisher.home.quota_restants', { count: totalRemaining })}</h2>
+                <div className="pv-quota"><i style={{ width: `${Math.min(100, (totalRemaining / (3 + (user.pack_slots || 0))) * 100)}%` }} /></div>
+                <button type="button" className="pv-link" onClick={() => setShowPackModal(true)}>{t('desktop.plus_de_voeux')}</button>
+              </section>
+              {showTip && (
+                <section className="pv-panel">
+                  <button type="button" className="pv-clear" aria-label="Masquer l'astuce" onClick={hideTip}><CloseIcon size={15} stroke={2.4} /></button>
+                  <h2>{t('wisher.home.astuce_titre')}</h2>
+                  <p>{t('wisher.home.astuce_text')}</p>
+                </section>
+              )}
+              <section className="pv-panel">
+                <h2>{t('wisher.home.realises_titre')}</h2>
+                {done.slice(0, 4).map(({ key, text, slug, cover }) => {
+                  const Icon = CATEGORY_ICONS[slug]
+                  const theme = CATEGORY_COLORS[slug] || CATEGORY_COLORS.exauce
+                  return (
+                    <div key={key} className="pv-done">
+                      {cover
+                        ? <img src={cover} alt="" loading="lazy" />
+                        : <span className="pv-ic" style={{ background: theme.tint, color: theme.deep }}>{Icon && <Icon size={20} />}</span>}
+                      <span>{text}</span>
+                    </div>
+                  )
+                })}
+              </section>
+            </aside>
+          </div>
+        </div>
+      </DeskPage>
+    )
+  }
+
   return (
     <div className="h-screen bg-[#FAFAFA] flex flex-col overflow-hidden">
 
@@ -671,15 +884,7 @@ export default function WisherHome() {
         <div className="px-5 mb-5">
           <motion.button
             whileTap={{ scale: 0.98 }}
-            onClick={() => {
-              const freeRemaining = Math.max(0, 3 - (user.monthly_free_used || 0))
-              const totalRemaining = freeRemaining + (user.pack_slots || 0)
-              if (totalRemaining <= 0) {
-                setShowPackModal(true)
-              } else {
-                navigate('/wisher/create')
-              }
-            }}
+            onClick={makeWish}
             className="w-full rounded-[20px] p-5 text-left relative overflow-hidden"
             style={{ background: 'linear-gradient(135deg,#5B6BF5 0%,#9B59F5 100%)' }}
           >
@@ -706,7 +911,7 @@ export default function WisherHome() {
         {showTip && (
           <div className="px-5 mb-4">
             <div className="rounded-2xl bg-white border border-[#F0F0F0] p-4 flex items-start gap-3 relative">
-              <button onClick={() => { setShowTip(false); localStorage.setItem('wishmaker-tip-dismissed', 'true') }}
+              <button onClick={hideTip}
                 className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#F0F0F0] flex items-center justify-center">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8A8A9A" strokeWidth="3" strokeLinecap="round">
                   <path d="M18 6L6 18M6 6l12 12"/>
@@ -826,140 +1031,13 @@ export default function WisherHome() {
 
           {/* Liste des vœux filtrés */}
           <div className="flex flex-col gap-3">
-            <AnimatePresence mode="popLayout">
-              {loading ? (
-                <div className="flex items-center justify-center py-10">
-                  <div className="w-6 h-6 rounded-full border-3 border-[#5B6BF5] border-t-transparent animate-spin" />
-                </div>
-              ) : filtered.length > 0 ? (
-                filtered.map((wish) => (
-                  <WishCard
-                    key={wish.id}
-                    wish={wish}
-                    onExtend={(w) => setModal({ type: 'extend', wish: w })}
-                    onMakeUrgent={(w) => setModal({ type: 'urgent', wish: w })}
-                    onDelete={(w) => setModal({ type: 'delete', wish: w })}
-                    onConfirmRealization={async (w) => {
-                      try {
-                        await confirmRealization(w.id)
-                        toast.success('Vœu confirmé comme réalisé ! 🎉')
-                        const updated = await getMyWishes()
-                        setWishes(updated)
-                        setCached('my_wishes', updated)
-                      } catch (err) {
-                        toast.error(err?.message === 'NO_SESSION' ? 'Synchronisation en cours, la liste va se mettre à jour.' : errorMessage(err, 'Erreur'))
-                      }
-                    }}
-                  />
-                ))
-              ) : (
-                <motion.div
-                  key="empty"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="flex flex-col items-center justify-center py-16 gap-3"
-                >
-                  <div className="w-16 h-16 rounded-full bg-[#EEF0FF] flex items-center justify-center">
-                    <span className="text-3xl">
-                      {activeTab === 'en_attente' ? '✨' : activeTab === 'realise' ? '🎉' : '📭'}
-                    </span>
-                  </div>
-                  <p className="text-[#1A1A2E] font-bold text-sm">Aucun vœu ici pour le moment</p>
-                  <p className="text-[#8A8A9A] text-xs text-center max-w-[220px]">
-                    {activeTab === 'en_attente'
-                      ? 'Crée ton premier vœu et laisse la magie opérer !'
-                      : activeTab === 'realise'
-                        ? 'Tes vœux réalisés apparaîtront ici.'
-                        : 'Tes vœux annulés apparaîtront ici.'}
-                  </p>
-                  {activeTab === 'en_attente' && (
-                    <button
-                      onClick={() => navigate('/wisher/create')}
-                      className="mt-1 px-6 h-10 rounded-full text-sm font-semibold text-white"
-                      style={{ background: 'linear-gradient(135deg,#5B6BF5,#9B59F5)' }}
-                    >
-                      Créer un vœu
-                    </button>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {cards}
           </div>
         </div>
 
       </div>
 
-      {/* Modals */}
-      <AnimatePresence>
-        {modal?.type === 'extend' && (
-          <ConfirmModal
-            open
-            onClose={() => setModal(null)}
-            title={t('wisher.home.modal_prolonger_titre')}
-            description={t('wisher.home.modal_prolonger_desc', { duration: formatDuration(wishDurationHours, t) })}
-            price="1,99€"
-            buttonLabel={t('wisher.home.modal_prolonger_btn')}
-            onConfirm={handleExtend}
-            loading={actionLoading}
-          />
-        )}
-        {modal?.type === 'urgent' && (
-          <ConfirmModal
-            open
-            onClose={() => setModal(null)}
-            title={t('wisher.home.modal_urgent_titre')}
-            description={t('wisher.home.modal_urgent_desc')}
-            price="1,99€"
-            buttonLabel={t('wisher.home.modal_urgent_btn')}
-            onConfirm={handleMakeUrgent}
-            loading={actionLoading}
-          />
-        )}
-        {modal?.type === 'delete' && (
-          <ConfirmModal
-            open
-            onClose={() => setModal(null)}
-            title={t('wisher.home.modal_delete_titre')}
-            description={t('wisher.home.modal_delete_desc')}
-            price=""
-            buttonLabel={t('wisher.home.modal_delete_btn')}
-            onConfirm={handleDelete}
-            loading={actionLoading}
-            danger
-          />
-        )}
-      </AnimatePresence>
-
-      <WishPackModal
-        open={showPackModal}
-        onClose={() => setShowPackModal(false)}
-        // Apres un achat de pack, on NE force PAS la navigation vers /wisher/create.
-        // L'user reste sur sa page actuelle, libre de choisir quand creer son voeu.
-        onSuccess={() => setShowPackModal(false)}
-      />
-
-      {/* Modal paiement Stripe (Urgent 1,99€ / Prolongation 1,99€) */}
-      <BottomSheet open={!!paymentModal} onClose={handlePaymentCancel} maxHeight="90vh">
-        {paymentModal && (
-          <>
-            <div className="text-center mb-5">
-              <h2 className="text-lg font-bold text-[#1A1A2E]">{paymentModal.label}</h2>
-              <p className="text-sm text-[#8A8A9A] mt-1">
-                {paymentModal.type === 'urgent_boost'
-                  ? 'Votre vœu sera mis en avant pendant 24h'
-                  : `Votre vœu sera prolongé de ${formatDuration(wishDurationHours, t)}`}
-              </p>
-            </div>
-            <PaymentForm
-              type={paymentModal.type}
-              wish_id={paymentModal.wish_id}
-              onSuccess={handlePaymentSuccess}
-              onCancel={handlePaymentCancel}
-              submitLabel="Payer 1,99€"
-            />
-          </>
-        )}
-      </BottomSheet>
+      {modals}
 
       <BottomTabBar />
     </div>

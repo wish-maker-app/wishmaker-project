@@ -16,10 +16,11 @@ import { useCatalog } from '../../hooks/useTags'
  *  - onChange : fn(newTagIds[]) → callback à chaque ajout/retrait
  *  - max : limite du nombre de mots-clés (défaut 5)
  *  - autoFocus : bool — focus auto sur le champ au mount
+ *  - inline : suggestions affichées sous le champ (ordinateur) au lieu du menu
  *  - suggestedTags : tag[] proposés (style Leboncoin) dans le dropdown quand
  *    le champ est focus et vide — avant que l'user tape sa propre recherche
  */
-export default function KeywordPicker({ value = [], onChange, max = 5, autoFocus = false, suggestedTags = [] }) {
+export default function KeywordPicker({ value = [], onChange, max = 5, autoFocus = false, suggestedTags = [], inline = false }) {
   const { t } = useTranslation()
   const { tags, loaded } = useCatalog()
   const [query, setQuery] = useState('')
@@ -139,7 +140,7 @@ export default function KeywordPicker({ value = [], onChange, max = 5, autoFocus
           // onBlur avec léger delay pour permettre le click sur une suggestion
           // (sinon onMouseDown manque parce que l'input perd le focus avant)
           onBlur={() => setTimeout(() => setShowDropdown(false), 120)}
-          placeholder={reachedMax ? t('wisher.create.keywords.max_atteint', `${max} maximum`) : t('wisher.create.keywords.search_ph')}
+          placeholder={reachedMax ? t('wisher.create.keywords.max_atteint', `${max} maximum`) : t(inline ? 'desktop.mots_ph' : 'wisher.create.keywords.search_ph')}
           disabled={reachedMax}
           autoFocus={autoFocus}
           className="w-full h-12 bg-[#F5F5F7] rounded-2xl pl-11 pr-4 text-sm text-[#1A1A2E] outline-none focus:ring-2 focus:ring-[#5B6BF5]/20 transition-shadow disabled:opacity-50"
@@ -147,7 +148,7 @@ export default function KeywordPicker({ value = [], onChange, max = 5, autoFocus
 
         {/* Dropdown : résultats de recherche si l'user tape, sinon suggestions au focus */}
         <AnimatePresence>
-          {showDropdown && loaded && (query.trim() ? true : quickSuggestions.length > 0) && (
+          {showDropdown && loaded && (query.trim() ? true : !inline && quickSuggestions.length > 0) && (
             <motion.div
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
@@ -217,6 +218,13 @@ export default function KeywordPicker({ value = [], onChange, max = 5, autoFocus
           <span className="text-[#F59E0B] font-medium">{t('wisher.create.keywords.min_required')}</span>
         )}
       </div>
+
+      {inline && !reachedMax && quickSuggestions.length > 0 && (
+        <div className="pv-kws">
+          <h3>{t('desktop.suggestions')}</h3>
+          {quickSuggestions.map((tag) => <button key={tag.id} type="button" onClick={() => addTag(tag.id)}>{tag.label}</button>)}
+        </div>
+      )}
     </div>
   )
 }

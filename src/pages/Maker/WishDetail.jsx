@@ -6,6 +6,10 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
+import useDesktop from '../../hooks/useDesktop'
+import DeskPage from '../../components/desktop/DeskPage'
+import { RewardPills, WishVisual } from '../../components/public/PublicWishCard'
+import { BackIcon, ClockIcon, PinIcon } from '../../components/public/icons'
 import Header from '../../components/layout/Header'
 import Button from '../../components/ui/Button'
 import AccountTypeBadge from '../../components/ui/AccountTypeBadge'
@@ -195,6 +199,8 @@ const sectionVariants = {
 export default function WishDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const desktop = useDesktop()
+  const [photo, setPhoto] = useState(0)
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const profile = useAuthStore((s) => s.profile)
@@ -228,7 +234,8 @@ export default function WishDetail() {
   // Parallax hero (comme sur Recap)
   const scrollRef = useRef(null)
   const HERO_H = 220
-  const { scrollY } = useScroll({ container: scrollRef })
+  // Le conteneur n'existe que sur téléphone, une fois le vœu chargé.
+  const { scrollY } = useScroll({ container: !desktop && wish ? scrollRef : undefined })
   const imgScale = useTransform(scrollY, [0, HERO_H], [1, 1.12])
   const imgOpacity = useTransform(scrollY, [0, HERO_H * 0.6], [1, 0.6])
 
@@ -311,16 +318,18 @@ export default function WishDetail() {
     setDescOverflows(el.scrollHeight > el.clientHeight + 1)
   }, [wish?.description])
 
+  const inShell = (node) => (desktop ? <DeskPage><div className="pv-wait">{node}</div></DeskPage> : node)
+
   // ---- Fallbacks : pas de spinner infini ----
   if (loadStatus === 'loading' && !wish) {
-    return (
+    return inShell(
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-4 border-[#5B6BF5] border-t-transparent animate-spin" />
       </div>
     )
   }
   if (loadStatus === 'not-found') {
-    return (
+    return inShell(
       <div className="min-h-screen bg-white flex flex-col items-center justify-center gap-3 px-6 text-center">
         <span className="text-5xl mb-2">🔎</span>
         <h2 className="text-lg font-bold text-[#1A1A2E]">Vœu introuvable</h2>
@@ -336,7 +345,7 @@ export default function WishDetail() {
     )
   }
   if (loadStatus === 'error') {
-    return (
+    return inShell(
       <div className="min-h-screen bg-white flex flex-col items-center justify-center gap-3 px-6 text-center">
         <h2 className="text-lg font-bold text-[#1A1A2E]">Erreur de chargement</h2>
         <p className="text-sm text-[#8A8A9A] max-w-xs">Une erreur est survenue. Vérifie ta connexion et réessaie.</p>
@@ -441,69 +450,14 @@ export default function WishDetail() {
     }
   }
 
-  return (
-    <div ref={scrollRef} className="h-screen bg-[#F7F8FC] overflow-y-auto overflow-x-hidden">
+  function goBack() {
+    const fromView = searchParams.get('from')
+    if (fromView) navigate(`/maker?view=${fromView}`)
+    else navigate(-1)
+  }
 
-      {/* Hero sticky parallax */}
-      <div className="sticky top-0 z-0" style={{ height: HERO_H }}>
-        {heroImage ? (
-          <motion.div
-            role="button"
-            aria-label="Agrandir la photo"
-            onClick={() => setLightboxIndex(0)}
-            className="relative h-full bg-[#F0F0F5] overflow-hidden cursor-pointer"
-            style={{ scale: imgScale }}
-          >
-            <motion.img
-              src={heroImage}
-              alt=""
-              className="w-full h-full object-cover"
-              style={{ opacity: imgOpacity }}
-            />
-            <div className="absolute inset-0 pointer-events-none" style={{
-              background: 'linear-gradient(to top, rgba(0,0,0,0.35) 0%, transparent 45%, rgba(0,0,0,0.15) 100%)',
-            }} />
-          </motion.div>
-        ) : (
-          <div className="relative h-full">
-            <CategoryFallback slug={wish.category_slug} iconSize={96} />
-          </div>
-        )}
-        <Header transparent onBack={() => {
-            const fromView = searchParams.get('from')
-            if (fromView) {
-              navigate(`/maker?view=${fromView}`)
-            } else {
-              navigate(-1)
-            }
-          }}
-          rightAction={
-            <div className="flex items-center gap-2">
-              {/* Partager le vœu — action mise en avant (croissance / viralité) */}
-              <button onClick={handleShare} aria-label="Partager ce vœu"
-                className="w-10 h-10 rounded-full bg-black/20 backdrop-blur flex items-center justify-center active:scale-95 transition-transform">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                  <circle cx="18" cy="5" r="2.4" stroke="white" strokeWidth="1.8"/>
-                  <circle cx="6" cy="12" r="2.4" stroke="white" strokeWidth="1.8"/>
-                  <circle cx="18" cy="19" r="2.4" stroke="white" strokeWidth="1.8"/>
-                  <path d="M8.1 10.8l7.8-4.4M8.1 13.2l7.8 4.4" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
-                </svg>
-              </button>
-              <div className="relative">
-              <button onClick={() => { if (!requireAccount(navigate, `/maker/wish/${id}`)) setShowMenu(!showMenu) }} className="w-10 h-10 rounded-full bg-black/20 backdrop-blur flex items-center justify-center">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
-                  <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
-                </svg>
-              </button>
-              {showMenu && (
-                <>
-                  {/* Backdrop transparent pour fermer au clic extérieur */}
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setShowMenu(false)}
-                  />
-                  <div className="absolute right-0 top-12 bg-white/80 backdrop-blur-xl rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] py-1 min-w-[200px] z-50 overflow-hidden">
-                  {isOwner ? (
+  // ─── Blocs communs au téléphone et à l'ordinateur ───
+  const menuItems = isOwner ? (
                     <>
                       {canExtend && (
                         <button onClick={() => { setShowMenu(false); setShowExtend(true) }}
@@ -564,72 +518,9 @@ export default function WishDetail() {
                         Bloquer cet utilisateur
                       </button>
                     </>
-                  )}
-                </div>
-                </>
-              )}
-              </div>
-            </div>
-          }
-        />
-{/* Rating badge désactivé pour l'instant
-        {wish.tags?.[0] && (
-          <div className="absolute top-20 left-5">
-            <span className="text-xs font-bold px-3 py-1.5 rounded-full text-white"
-              style={{ background: 'rgba(91,107,245,0.85)', backdropFilter: 'blur(8px)' }}>
-              {wish.tags[0]}
-            </span>
-          </div>
-        )}
-*/}
-      </div>
+                  )
 
-      {/* Contenu — scrolle par-dessus le hero */}
-      <div className="relative z-10 -mt-5">
-        <div className="bg-white rounded-t-[28px] pt-3 pb-32 flex flex-col">
-          {/* Drag handle */}
-          <div className="flex justify-center pb-2">
-            <div className="w-8 h-1 rounded-full bg-[#D5D5DC]" />
-          </div>
-
-          <motion.div
-            className="px-5 pt-3 flex flex-col gap-5"
-          >
-        {/* Titre */}
-        <motion.div custom={0} initial="hidden" animate="visible" variants={sectionVariants}>
-          <div className="flex items-start gap-3 mb-2">
-            <h1 className="flex-1 font-extrabold text-[#1A1A2E] text-2xl leading-tight line-clamp-2 break-words">
-              {wish.titre}
-            </h1>
-            <div className="flex-shrink-0 pt-0.5">
-              <FavoriteButton wish={wish} variant="plain" size={20} />
-            </div>
-          </div>
-          <div className="flex items-center gap-4 text-xs text-[#8A8A9A] font-medium">
-            <span className="flex items-center gap-1">
-              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#8A8A9A">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/>
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-              </svg>
-              {dist ?? '—'}
-            </span>
-            <span className="flex items-center gap-1">
-              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#8A8A9A">
-                <circle cx="12" cy="12" r="10" strokeWidth={2}/>
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6l4 2"/>
-              </svg>
-              {timeAgo(wish.created_at)}
-            </span>
-            {wish.is_sponsored && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                style={{ background: '#FFF4E0', color: '#F59E0B' }}>
-                ✦ Sponsorisé
-              </span>
-            )}
-          </div>
-          {/* Statut / expiration */}
-          {isCompleted ? (
+  const status = isCompleted ? (
             <div className="flex items-center gap-1.5 mt-2">
               <span className="w-2 h-2 rounded-full" style={{ background: '#22C55E' }} />
               <span className="text-xs font-semibold" style={{ color: '#22C55E' }}>Réalisé</span>
@@ -648,137 +539,9 @@ export default function WishDetail() {
                 <span className="text-xs font-semibold" style={{ color: exp.color }}>{exp.label}</span>
               </div>
             )
-          })()}
-          {/* Badge récompense + prestation */}
-          {(wish.type_recompense || wish.prestation_type) && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {wish.type_recompense && (
-                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full"
-                  style={wish.type_recompense === 'argent'
-                    ? { background: '#ECFDF5', color: '#059669' }
-                    : { background: '#EFF6FF', color: '#3B82F6' }
-                  }>
-                  Récompense : {wish.type_recompense === 'argent'
-                    ? `${wish.montant_recompense ? wish.montant_recompense + '€' : 'Argent'}`
-                    : 'Bon procédé'}
-                </span>
-              )}
-              {wish.prestation_type === 'devis' && (
-                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full"
-                  style={{ background: '#F3E8FF', color: '#7C3AED' }}>
-                  Sur devis
-                </span>
-              )}
-              {wish.prestation_type === 'budget' && wish.prestation_montant && (
-                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full"
-                  style={{ background: '#F3E8FF', color: '#7C3AED' }}>
-                  Budget : {wish.prestation_montant}€
-                </span>
-              )}
-            </div>
-          )}
-        </motion.div>
+          })()
 
-        {/* Description */}
-        <motion.div custom={1} initial="hidden" animate="visible" variants={sectionVariants}>
-          <p
-            ref={descRef}
-            className={`text-[#4A4A5A] text-sm leading-relaxed break-words ${descExpanded ? '' : 'line-clamp-5'}`}
-          >{wish.description}</p>
-          {descOverflows && (
-            <button
-              onClick={() => setDescExpanded((v) => !v)}
-              className="text-xs font-bold text-[#5B6BF5] mt-1"
-            >
-              {descExpanded ? 'Voir moins' : 'Voir plus'}
-            </button>
-          )}
-        </motion.div>
-
-        {/* Wisher */}
-        <motion.div
-          custom={2} initial="hidden" animate="visible" variants={sectionVariants}
-          onClick={() => !isOwner && navigate(`/maker/user/${wish.wisher.id}`)}
-          className={`flex items-center gap-3 p-4 rounded-2xl bg-[#F7F8FC] ${!isOwner ? 'cursor-pointer active:scale-[0.98] transition-transform' : ''}`}
-        >
-          <Avatar user={wish.wisher} />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="font-bold text-[#1A1A2E] text-sm">{wish.wisher.prenom}</p>
-              <AccountTypeBadge type={wish.wisher.type_compte} />
-            </div>
-            <p className="text-xs text-[#8A8A9A]">
-              {wish.wisher.pseudo || `user_${(wish.wisher.id || '0000').slice(0, 4)}`}
-            </p>
-          </div>
-          {!isOwner && !isCompleted && (
-              <button
-                onClick={(e) => { e.stopPropagation(); handleMessage() }}
-                className="w-10 h-10 rounded-full flex items-center justify-center"
-                style={{ background: '#EEF0FF' }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z"
-                    stroke="#5B6BF5" strokeWidth="2" strokeLinejoin="round"/>
-                </svg>
-              </button>
-          )}
-        </motion.div>
-
-        {/* Mots clefs */}
-        {wish.tags?.length > 0 && (
-          <motion.div custom={3} initial="hidden" animate="visible" variants={sectionVariants}>
-            <p className="text-sm font-bold text-[#1A1A2E] mb-3">Mots clefs</p>
-            <div className="flex flex-wrap gap-2">
-              {wish.tags.map((tag) => (
-                <span key={tag} className="text-sm px-4 py-1.5 rounded-full border border-[#E0E0E0] text-[#1A1A2E]">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </motion.div>
-        )}
-
-        {/* Photos du voeu */}
-        {wish.images?.length > 0 && (
-          <motion.div custom={4} initial="hidden" animate="visible" variants={sectionVariants}>
-            <p className="text-sm font-bold text-[#1A1A2E] mb-3">Photos du voeu</p>
-            <div className="flex gap-3 overflow-x-auto pb-1">
-              {wish.images.map((img, i) => (
-                <div key={i} className="w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0 bg-[#F5F5F7] cursor-pointer" onClick={() => setLightboxIndex(i)}>
-                  <img src={img.url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-
-        {/* Localisation */}
-        <motion.div custom={5} initial="hidden" animate="visible" variants={sectionVariants}>
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-bold text-[#1A1A2E]">Localisation</p>
-            <button
-              onClick={() => {
-                const [fLat, fLng] = fuzzyCoordinates(wish.latitude, wish.longitude, wish.id)
-                openExternal(`https://www.google.com/maps?q=${fLat},${fLng}`)
-              }}
-              className="text-xs font-semibold text-[#5B6BF5]">
-              Ouvrir dans Maps
-            </button>
-          </div>
-
-          <div
-            onClick={() => setShowFullMap(true)}
-            className="rounded-2xl overflow-hidden border border-[#E8E8E8] cursor-pointer active:scale-[0.99] transition-transform"
-            style={{ height: 160 }}>
-            <StaticMap lat={wish.latitude} lng={wish.longitude} wishId={wish.id} />
-          </div>
-
-          <p className="text-xs text-[#8A8A9A] font-medium mt-3">Localisation approximative · {formatLocation(wish)}</p>
-        </motion.div>
-
-        {/* CTA — selon l'état : réalisé (badge) / proprio pas encore prolongé (Prolonger,
-            actif ou expiré) / expiré déjà prolongé (badge) / réaliser (Maker). */}
-        {isCompleted ? (
+  const cta = isCompleted ? (
           <motion.div custom={6} initial="hidden" animate="visible" variants={sectionVariants} className="pt-2">
             <div className="flex items-center justify-center gap-2 h-12 rounded-full bg-[#F0F0F2] text-[#8A8A9A] font-bold text-sm">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -809,11 +572,10 @@ export default function WishDetail() {
               {t('maker.detail.realiser')}
             </Button>
           </motion.div>
-        ) : null}
-          </motion.div>
-        </div>
-      </div>
+        ) : null
 
+  const modals = (
+    <>
       {/* Bottom sheet — Proposer de réaliser */}
       <BottomSheet open={showProposal} onClose={() => setShowProposal(false)}>
               {/* Récap du voeu */}
@@ -1118,6 +880,340 @@ export default function WishDetail() {
           </>
         )}
       </AnimatePresence>
+    </>
+  )
+
+  if (desktop) {
+    const photos = wish.images?.map((img) => img.url) || []
+    const mayWrite = !isOwner && !isCompleted
+    return (
+      <DeskPage modals={modals}>
+        <div className="pv-wrap">
+          <button type="button" className="pv-back" onClick={goBack}><BackIcon size={16} stroke={2.4} />{t('common.retour')}</button>
+          <div className="pv-det">
+            <article>
+              <button type="button" className="pv-zoom" disabled={!photos.length} aria-label={photos.length ? 'Agrandir la photo' : undefined} onClick={() => setLightboxIndex(photo)}>
+                <WishVisual wish={{ slug: wish.category_slug, images: photos }} src={photos[photo]} iconSize={92} />
+              </button>
+              {photos.length > 1 && (
+                <div className="pv-thumbs">
+                  {photos.map((url, i) => (
+                    <button key={url} type="button" aria-label={`Photo ${i + 1}`} aria-pressed={i === photo} onClick={() => setPhoto(i)}>
+                      <img src={url} alt="" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="pv-head">
+                <h1>{wish.titre}</h1>
+                <FavoriteButton wish={wish} variant="plain" size={24} />
+                <button type="button" className="pv-round" aria-label="Partager ce vœu" onClick={handleShare}>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6" /><circle cx="6" cy="12" r="2.6" /><circle cx="18" cy="19" r="2.6" /><path d="M8.4 10.7l7.2-4.3M8.4 13.3l7.2 4.3" /></svg>
+                </button>
+                <div className="relative">
+                  <button type="button" className="pv-round" aria-label="Plus d'options" aria-expanded={showMenu} onClick={() => setShowMenu(!showMenu)}>
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" /></svg>
+                  </button>
+                  {showMenu && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
+                      <div className="pv-menu">{menuItems}</div>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div className="pv-info">
+                <span><PinIcon size={16} />{wish.ville || formatLocation(wish)}{dist && `, à ${dist}`}</span>
+                <span><ClockIcon size={16} />{timeAgo(wish.created_at)}</span>
+              </div>
+              <div className="pv-pills"><RewardPills wish={wish} /></div>
+              {status}
+              <p className="pv-text">{wish.description}</p>
+              {wish.tags?.length > 0 && <div className="pv-tags">{wish.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
+            </article>
+
+            <aside>
+              <section className="pv-panel pv-act">
+                <button type="button" className="who" disabled={isOwner} onClick={() => navigate(`/maker/user/${wish.wisher.id}`)}>
+                  <Avatar user={wish.wisher} />
+                  <span>
+                    <b>{wish.wisher.prenom} <AccountTypeBadge type={wish.wisher.type_compte} /></b>
+                    <small>{wish.wisher.pseudo || `user_${(wish.wisher.id || '0000').slice(0, 4)}`}{!isOwner && ` · ${t('desktop.voir_profil')}`}</small>
+                  </span>
+                </button>
+                {cta}
+                {mayWrite && <button type="button" className="pv-out" onClick={handleMessage}>{t('desktop.message')}</button>}
+              </section>
+              <section className="pv-panel">
+                <h2>{t('desktop.loc_approx')}</h2>
+                <div className="pv-map small" onClick={() => setShowFullMap(true)}>
+                  <StaticMap lat={wish.latitude} lng={wish.longitude} wishId={wish.id} />
+                </div>
+                <p>{formatLocation(wish)}</p>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </DeskPage>
+    )
+  }
+
+  return (
+    <div ref={scrollRef} className="h-screen bg-[#F7F8FC] overflow-y-auto overflow-x-hidden">
+
+      {/* Hero sticky parallax */}
+      <div className="sticky top-0 z-0" style={{ height: HERO_H }}>
+        {heroImage ? (
+          <motion.div
+            role="button"
+            aria-label="Agrandir la photo"
+            onClick={() => setLightboxIndex(0)}
+            className="relative h-full bg-[#F0F0F5] overflow-hidden cursor-pointer"
+            style={{ scale: imgScale }}
+          >
+            <motion.img
+              src={heroImage}
+              alt=""
+              className="w-full h-full object-cover"
+              style={{ opacity: imgOpacity }}
+            />
+            <div className="absolute inset-0 pointer-events-none" style={{
+              background: 'linear-gradient(to top, rgba(0,0,0,0.35) 0%, transparent 45%, rgba(0,0,0,0.15) 100%)',
+            }} />
+          </motion.div>
+        ) : (
+          <div className="relative h-full">
+            <CategoryFallback slug={wish.category_slug} iconSize={96} />
+          </div>
+        )}
+        <Header transparent onBack={goBack}
+          rightAction={
+            <div className="flex items-center gap-2">
+              {/* Partager le vœu — action mise en avant (croissance / viralité) */}
+              <button onClick={handleShare} aria-label="Partager ce vœu"
+                className="w-10 h-10 rounded-full bg-black/20 backdrop-blur flex items-center justify-center active:scale-95 transition-transform">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <circle cx="18" cy="5" r="2.4" stroke="white" strokeWidth="1.8"/>
+                  <circle cx="6" cy="12" r="2.4" stroke="white" strokeWidth="1.8"/>
+                  <circle cx="18" cy="19" r="2.4" stroke="white" strokeWidth="1.8"/>
+                  <path d="M8.1 10.8l7.8-4.4M8.1 13.2l7.8 4.4" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
+                </svg>
+              </button>
+              <div className="relative">
+              <button onClick={() => { if (!requireAccount(navigate, `/maker/wish/${id}`)) setShowMenu(!showMenu) }} className="w-10 h-10 rounded-full bg-black/20 backdrop-blur flex items-center justify-center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+                  <circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/>
+                </svg>
+              </button>
+              {showMenu && (
+                <>
+                  {/* Backdrop transparent pour fermer au clic extérieur */}
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setShowMenu(false)}
+                  />
+                  <div className="absolute right-0 top-12 bg-white/80 backdrop-blur-xl rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.12)] py-1 min-w-[200px] z-50 overflow-hidden">
+                  {menuItems}
+                </div>
+                </>
+              )}
+              </div>
+            </div>
+          }
+        />
+{/* Rating badge désactivé pour l'instant
+        {wish.tags?.[0] && (
+          <div className="absolute top-20 left-5">
+            <span className="text-xs font-bold px-3 py-1.5 rounded-full text-white"
+              style={{ background: 'rgba(91,107,245,0.85)', backdropFilter: 'blur(8px)' }}>
+              {wish.tags[0]}
+            </span>
+          </div>
+        )}
+*/}
+      </div>
+
+      {/* Contenu — scrolle par-dessus le hero */}
+      <div className="relative z-10 -mt-5">
+        <div className="bg-white rounded-t-[28px] pt-3 pb-32 flex flex-col">
+          {/* Drag handle */}
+          <div className="flex justify-center pb-2">
+            <div className="w-8 h-1 rounded-full bg-[#D5D5DC]" />
+          </div>
+
+          <motion.div
+            className="px-5 pt-3 flex flex-col gap-5"
+          >
+        {/* Titre */}
+        <motion.div custom={0} initial="hidden" animate="visible" variants={sectionVariants}>
+          <div className="flex items-start gap-3 mb-2">
+            <h1 className="flex-1 font-extrabold text-[#1A1A2E] text-2xl leading-tight line-clamp-2 break-words">
+              {wish.titre}
+            </h1>
+            <div className="flex-shrink-0 pt-0.5">
+              <FavoriteButton wish={wish} variant="plain" size={20} />
+            </div>
+          </div>
+          <div className="flex items-center gap-4 text-xs text-[#8A8A9A] font-medium">
+            <span className="flex items-center gap-1">
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#8A8A9A">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                  d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              {dist ?? '—'}
+            </span>
+            <span className="flex items-center gap-1">
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="#8A8A9A">
+                <circle cx="12" cy="12" r="10" strokeWidth={2}/>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6l4 2"/>
+              </svg>
+              {timeAgo(wish.created_at)}
+            </span>
+            {wish.is_sponsored && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                style={{ background: '#FFF4E0', color: '#F59E0B' }}>
+                ✦ Sponsorisé
+              </span>
+            )}
+          </div>
+          {/* Statut / expiration */}
+          {status}
+          {/* Badge récompense + prestation */}
+          {(wish.type_recompense || wish.prestation_type) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {wish.type_recompense && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full"
+                  style={wish.type_recompense === 'argent'
+                    ? { background: '#ECFDF5', color: '#059669' }
+                    : { background: '#EFF6FF', color: '#3B82F6' }
+                  }>
+                  Récompense : {wish.type_recompense === 'argent'
+                    ? `${wish.montant_recompense ? wish.montant_recompense + '€' : 'Argent'}`
+                    : 'Bon procédé'}
+                </span>
+              )}
+              {wish.prestation_type === 'devis' && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full"
+                  style={{ background: '#F3E8FF', color: '#7C3AED' }}>
+                  Sur devis
+                </span>
+              )}
+              {wish.prestation_type === 'budget' && wish.prestation_montant && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full"
+                  style={{ background: '#F3E8FF', color: '#7C3AED' }}>
+                  Budget : {wish.prestation_montant}€
+                </span>
+              )}
+            </div>
+          )}
+        </motion.div>
+
+        {/* Description */}
+        <motion.div custom={1} initial="hidden" animate="visible" variants={sectionVariants}>
+          <p
+            ref={descRef}
+            className={`text-[#4A4A5A] text-sm leading-relaxed break-words ${descExpanded ? '' : 'line-clamp-5'}`}
+          >{wish.description}</p>
+          {descOverflows && (
+            <button
+              onClick={() => setDescExpanded((v) => !v)}
+              className="text-xs font-bold text-[#5B6BF5] mt-1"
+            >
+              {descExpanded ? 'Voir moins' : 'Voir plus'}
+            </button>
+          )}
+        </motion.div>
+
+        {/* Wisher */}
+        <motion.div
+          custom={2} initial="hidden" animate="visible" variants={sectionVariants}
+          onClick={() => !isOwner && navigate(`/maker/user/${wish.wisher.id}`)}
+          className={`flex items-center gap-3 p-4 rounded-2xl bg-[#F7F8FC] ${!isOwner ? 'cursor-pointer active:scale-[0.98] transition-transform' : ''}`}
+        >
+          <Avatar user={wish.wisher} />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <p className="font-bold text-[#1A1A2E] text-sm">{wish.wisher.prenom}</p>
+              <AccountTypeBadge type={wish.wisher.type_compte} />
+            </div>
+            <p className="text-xs text-[#8A8A9A]">
+              {wish.wisher.pseudo || `user_${(wish.wisher.id || '0000').slice(0, 4)}`}
+            </p>
+          </div>
+          {!isOwner && !isCompleted && (
+              <button
+                onClick={(e) => { e.stopPropagation(); handleMessage() }}
+                className="w-10 h-10 rounded-full flex items-center justify-center"
+                style={{ background: '#EEF0FF' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2v10z"
+                    stroke="#5B6BF5" strokeWidth="2" strokeLinejoin="round"/>
+                </svg>
+              </button>
+          )}
+        </motion.div>
+
+        {/* Mots clefs */}
+        {wish.tags?.length > 0 && (
+          <motion.div custom={3} initial="hidden" animate="visible" variants={sectionVariants}>
+            <p className="text-sm font-bold text-[#1A1A2E] mb-3">Mots clefs</p>
+            <div className="flex flex-wrap gap-2">
+              {wish.tags.map((tag) => (
+                <span key={tag} className="text-sm px-4 py-1.5 rounded-full border border-[#E0E0E0] text-[#1A1A2E]">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Photos du voeu */}
+        {wish.images?.length > 0 && (
+          <motion.div custom={4} initial="hidden" animate="visible" variants={sectionVariants}>
+            <p className="text-sm font-bold text-[#1A1A2E] mb-3">Photos du voeu</p>
+            <div className="flex gap-3 overflow-x-auto pb-1">
+              {wish.images.map((img, i) => (
+                <div key={i} className="w-20 h-20 rounded-2xl overflow-hidden flex-shrink-0 bg-[#F5F5F7] cursor-pointer" onClick={() => setLightboxIndex(i)}>
+                  <img src={img.url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Localisation */}
+        <motion.div custom={5} initial="hidden" animate="visible" variants={sectionVariants}>
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-sm font-bold text-[#1A1A2E]">Localisation</p>
+            <button
+              onClick={() => {
+                const [fLat, fLng] = fuzzyCoordinates(wish.latitude, wish.longitude, wish.id)
+                openExternal(`https://www.google.com/maps?q=${fLat},${fLng}`)
+              }}
+              className="text-xs font-semibold text-[#5B6BF5]">
+              Ouvrir dans Maps
+            </button>
+          </div>
+
+          <div
+            onClick={() => setShowFullMap(true)}
+            className="rounded-2xl overflow-hidden border border-[#E8E8E8] cursor-pointer active:scale-[0.99] transition-transform"
+            style={{ height: 160 }}>
+            <StaticMap lat={wish.latitude} lng={wish.longitude} wishId={wish.id} />
+          </div>
+
+          <p className="text-xs text-[#8A8A9A] font-medium mt-3">Localisation approximative · {formatLocation(wish)}</p>
+        </motion.div>
+
+        {/* CTA — selon l'état : réalisé (badge) / proprio pas encore prolongé (Prolonger,
+            actif ou expiré) / expiré déjà prolongé (badge) / réaliser (Maker). */}
+        {cta}
+          </motion.div>
+        </div>
+      </div>
+
+      {modals}
 
       <BottomTabBar />
     </div>

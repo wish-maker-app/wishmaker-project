@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next'
 import Header from '../../../components/layout/Header'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
+import useDesktop from '../../../hooks/useDesktop'
+import WishSteps from '../../../components/desktop/WishSteps'
 import useWishFormStore from '../../../store/wishFormStore'
 import { checkContent } from '../../../lib/moderation'
 import { useCatalog } from '../../../hooks/useTags'
@@ -56,9 +58,10 @@ function StepProgress({ current, total = 4 }) {
 export default function Step1() {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const desktop = useDesktop()
   const { titre, description, setStep1 } = useWishFormStore()
 
-  const { register, handleSubmit, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
     resolver: zodResolver(buildSchema(t)),
     defaultValues: { titre, description },
   })
@@ -122,6 +125,59 @@ export default function Step1() {
     }
   }
 
+  const fields = (
+    <>
+          <Input
+            label={t('wisher.create.step1.label_titre')}
+            placeholder={t('wisher.create.titre_placeholder')}
+            {...register('titre')}
+            error={titreViolation ? t('wisher.create.step1.violation') : errors.titre?.message}
+          />
+
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-[#1A1A2E]">{t('wisher.create.step1.label_desc')}</label>
+              <span className="text-xs text-[#8A8A9A]">{descValue.length}/500</span>
+            </div>
+            <textarea
+              placeholder={t('wisher.create.description_placeholder')}
+              rows={6}
+              {...register('description')}
+              className={`w-full bg-[#F5F5F7] rounded-[14px] px-4 py-3 text-[#1A1A2E] text-sm outline-none resize-none
+                focus:ring-2 focus:ring-[#5B6BF5] border border-transparent focus:border-[#5B6BF5]
+                transition-all placeholder-[#8A8A9A] ${errors.description || descViolation ? 'border-red-400' : ''}`}
+            />
+            {(descViolation || errors.description) && (
+              <p className="text-xs text-red-500">
+                {descViolation ? t('wisher.create.step1.violation') : errors.description.message}
+              </p>
+            )}
+          </div>
+    </>
+  )
+
+  if (desktop) {
+    const ideas = t('wisher.home.exemples', { returnObjects: true })
+    return (
+      <WishSteps step={1} title={t('desktop.besoin_titre')} intro={t('desktop.besoin_intro')}
+        live={{ titre: titreValue, description: descValue }}
+        footer={{ label: t('common.continuer'), form: 'wish-step1', disabled: hasViolation || submitting }}>
+        <div className="pv-ideas">
+          {(Array.isArray(ideas) ? ideas : []).slice(0, 4).map((text, i) => {
+            const slug = WISH_EXAMPLE_SLUGS[i]
+            const Icon = CATEGORY_ICONS[slug]
+            return (
+              <button key={text} type="button" onClick={() => setValue('titre', text, { shouldValidate: true })}>
+                <i style={{ background: CATEGORY_COLORS[slug]?.grad }}>{Icon && <Icon size={16} stroke={2.2} />}</i>{text}
+              </button>
+            )
+          })}
+        </div>
+        <form id="wish-step1" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">{fields}</form>
+      </WishSteps>
+    )
+  }
+
   return (
     <div className="h-screen bg-white flex flex-col">
       <Header title={t('wisher.create.step1_titre')} onBack={() => navigate('/wisher')} />
@@ -169,32 +225,7 @@ export default function Step1() {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5 flex-1">
-          <Input
-            label={t('wisher.create.step1.label_titre')}
-            placeholder={t('wisher.create.titre_placeholder')}
-            {...register('titre')}
-            error={titreViolation ? t('wisher.create.step1.violation') : errors.titre?.message}
-          />
-
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-[#1A1A2E]">{t('wisher.create.step1.label_desc')}</label>
-              <span className="text-xs text-[#8A8A9A]">{descValue.length}/500</span>
-            </div>
-            <textarea
-              placeholder={t('wisher.create.description_placeholder')}
-              rows={6}
-              {...register('description')}
-              className={`w-full bg-[#F5F5F7] rounded-[14px] px-4 py-3 text-[#1A1A2E] text-sm outline-none resize-none
-                focus:ring-2 focus:ring-[#5B6BF5] border border-transparent focus:border-[#5B6BF5]
-                transition-all placeholder-[#8A8A9A] ${errors.description || descViolation ? 'border-red-400' : ''}`}
-            />
-            {(descViolation || errors.description) && (
-              <p className="text-xs text-red-500">
-                {descViolation ? t('wisher.create.step1.violation') : errors.description.message}
-              </p>
-            )}
-          </div>
+          {fields}
 
           <div className="mt-auto">
             <Button type="submit" disabled={hasViolation} loading={submitting}>

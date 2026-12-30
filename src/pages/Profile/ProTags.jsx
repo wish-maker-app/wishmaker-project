@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import Header from '../../components/layout/Header'
+import ProfileSub from '../../components/desktop/ProfileSub'
 import useAuthStore from '../../store/authStore'
 import { useCatalog, useUserTagSubscriptions } from '../../hooks/useTags'
 
@@ -26,7 +25,6 @@ function TagPill({ tag, active, onToggle }) {
 }
 
 export default function ProTags() {
-  const navigate = useNavigate()
   const profile = useAuthStore((s) => s.profile)
   const { categories, getTagsForCategory, loaded } = useCatalog()
   const { tagIds, toggle, loading } = useUserTagSubscriptions()
@@ -35,8 +33,7 @@ export default function ProTags() {
   // Accès restreint : type_compte === 'pro'
   if (profile && profile.type_compte !== 'pro') {
     return (
-      <div className="h-screen bg-white flex flex-col">
-        <Header title="Tags métier" onBack={() => navigate('/profile')} />
+      <ProfileSub title="Tags métier">
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-4">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
             style={{ background: 'linear-gradient(135deg, rgba(91,107,245,0.10), rgba(155,89,245,0.10))' }}>
@@ -49,7 +46,7 @@ export default function ProTags() {
             Les tags métier permettent aux Makers professionnels de filtrer les vœux qui les concernent.
           </p>
         </div>
-      </div>
+      </ProfileSub>
     )
   }
 
@@ -65,8 +62,7 @@ export default function ProTags() {
   }, [categories, getTagsForCategory, loaded, search])
 
   return (
-    <div className="h-screen bg-white flex flex-col">
-      <Header title="Mes tags métier" onBack={() => navigate('/profile')} />
+    <ProfileSub title="Mes tags métier">
 
       <div className="flex-1 overflow-y-auto">
         <div className="px-5 pt-2 pb-4">
@@ -139,6 +135,6 @@ export default function ProTags() {
           </div>
         )}
       </div>
-    </div>
+    </ProfileSub>
   )
 }

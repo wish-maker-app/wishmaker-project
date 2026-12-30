@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { usePublicCatalog, usePublicFilters, usePublicWishes } from '../../hooks/usePublicWishes'
 import usePageMeta from '../../hooks/usePageMeta'
+import useMakeWish from '../../hooks/useMakeWish'
+import { useFavorites } from '../../hooks/useFavorites'
+import useAuthStore from '../../store/authStore'
 import { distanceKm, distanceLabel } from '../../lib/geo'
 import { communeAt, searchCommunes } from '../../lib/communes'
 import { fold, searchable } from '../../lib/publicWishFormat'
@@ -10,6 +13,8 @@ import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_LABELS } from '../../lib/cate
 import PublicHeader from '../../components/public/PublicHeader'
 import PublicWishCard, { WishCardSkeleton } from '../../components/public/PublicWishCard'
 import SuggestBox from '../../components/public/SuggestBox'
+import SpaceTag from '../../components/desktop/SpaceTag'
+import MakeWishBanner from '../../components/desktop/MakeWishBanner'
 import { ChevronIcon, CloseIcon, GridIcon, LocateIcon, PinIcon, SearchIcon } from '../../components/public/icons'
 import '../../components/public/public.css'
 
@@ -20,6 +25,12 @@ const DEFAULT_CITY_RADIUS = 50
 const MENU_SIZE = 9
 
 const startsWord = (text, q) => fold(text).split(/[\s'’(/-]+/).some((w) => w.startsWith(q)) || fold(text).startsWith(q)
+
+// « st jean » doit garder « Saint-Jean » : on ne compare que le premier mot utile.
+const matchesCity = (nom, text) => {
+  const word = fold(text).split(/[\s'’-]+/).filter((w) => w && !['st', 'ste', 'saint', 'sainte'].includes(w))[0]
+  return !word || fold(nom).includes(word)
+}
 
 function Highlight({ text, q }) {
   const i = q ? fold(text).indexOf(q) : -1
@@ -38,17 +49,41 @@ export default function Voeux() {
   const navigate = useNavigate()
   const { wishes, error, retry } = usePublicWishes()
   const catalog = usePublicCatalog()
-  const { q, cat, tag, city, radius, set, reset } = usePublicFilters()
+  const { q, cat, tag, city, radius, fav, set, reset } = usePublicFilters()
+  const user = useAuthStore((s) => s.user)
+  const profile = useAuthStore((s) => s.profile)
+  const { favoriteIds } = useFavorites()
+  const onlyFavs = fav && !!user
+  const { makeWish, modal } = useMakeWish()
   const main = useRef(null)
   const cityInput = useRef(null)
   const catWrap = useRef(null)
   const [menu, setMenu] = useState(null) // { slug, left }
-  const [cityText, setCityText] = useState(null) // null = affiche la ville choisie
-  const [communes, setCommunes] = useState([])
+  const [cityText, setCityTextState] = useState(null) // null = affiche la ville choisie
+  // Saisie en cours, lisible au moment de quitter le champ ; `search` annule une
+  // recherche encore en route dès que la personne fait autre chose.
+  const cityDraft = useRef({ text: null, search: 0 })
+  const [found, setFound] = useState({ text: '', list: [], failed: false }) // communes trouvées
   usePageMeta(
     'Les vœux près de chez vous | Wish Maker',
     "Bricolage, cours, transport, garde d'animaux… Découvrez les vœux publiés près de chez vous et réalisez-les.",
   )
+
+  // Personne connectée : on part de sa ville, une seule fois (elle peut la changer
+  // ou la retirer). À la déconnexion, on ne la laisse pas au visiteur suivant.
+  useEffect(() => {
+    const f = usePublicFilters.getState()
+    if (!user) {
+      if (f.homeFor) { f.reset(); f.set({ homeFor: null }) }
+      return
+    }
+    if (f.homeFor === user.id || profile?.id !== user.id) return
+    const home = profile.ville && profile.latitude != null && profile.longitude != null
+    f.set({
+      homeFor: user.id,
+      ...(home && !f.city ? { city: { nom: profile.ville, lat: profile.latitude, lng: profile.longitude }, radius: DEFAULT_CITY_RADIUS } : {}),
+    })
+  }, [user, profile])
 
   // Retrouve la position dans la liste au retour d'un vœu.
   useEffect(() => {
@@ -61,17 +96,22 @@ export default function Voeux() {
     if (!cityText || cityText.trim().length < 2) return
     const ctrl = new AbortController()
     const timer = setTimeout(() => {
-      searchCommunes(cityText, ctrl.signal).then(setCommunes).catch(() => {})
+      searchCommunes(cityText, ctrl.signal)
+        .then((list) => setFound({ text: cityText, list, failed: false }))
+        .catch(() => { if (!ctrl.signal.aborted) setFound({ text: cityText, list: [], failed: true }) })
     }, 200)
     return () => { clearTimeout(timer); ctrl.abort() }
   }, [cityText])
 
-  // Vœux dans le rayon choisi, avant les autres filtres (sert aux compteurs).
+  const favorites = useMemo(() => (wishes || []).filter((w) => favoriteIds.has(w.id)), [wishes, favoriteIds])
+
+  // Favoris, ou vœux dans le rayon choisi, avant les autres filtres (sert aux compteurs).
   const near = useMemo(() => {
     if (!wishes) return []
+    if (onlyFavs) return favorites
     if (!city || radius >= 100) return wishes
     return wishes.filter((w) => w.latitude != null && distanceKm(city.lat, city.lng, w.latitude, w.longitude) <= radius)
-  }, [wishes, city, radius])
+  }, [wishes, city, radius, onlyFavs, favorites])
 
   const tagCounts = useMemo(() => {
     const m = new Map()
@@ -104,6 +144,27 @@ export default function Voeux() {
   function chooseTag(slug, t) {
     set({ cat: slug, tag: t, q: '' })
     setMenu(null)
+  }
+  function setCityText(text) {
+    cityDraft.current = { text, search: cityDraft.current.search + 1 }
+    setCityTextState(text)
+  }
+  // Ville tapée sans choisir de suggestion (Entrée, ou clic ailleurs) : on prend
+  // la première commune qui correspond. Champ vidé : on retire la ville.
+  async function commitCity() {
+    const { text, search } = cityDraft.current
+    if (text === null) return
+    if (!text.trim()) { clearCity(); return }
+    try {
+      const [first] = await searchCommunes(text)
+      if (cityDraft.current.search !== search) return
+      if (first) { chooseCity(first); return }
+      toast.error('Ville introuvable')
+    } catch {
+      if (cityDraft.current.search !== search) return
+      toast.error('Recherche de ville indisponible, réessayez')
+    }
+    setCityText(null)
   }
   function chooseCity(c) {
     set({ city: c, radius: city ? radius : DEFAULT_CITY_RADIUS })
@@ -169,35 +230,42 @@ export default function Voeux() {
   const cityItems = [
     ...(!cityText ? [{ key: 'loc', onPick: locate, node: <><LocateIcon /><span>Autour de moi</span></> }] : []),
     ...(!cityText && city ? [{ key: 'all', onPick: clearCity, node: <><GridIcon /><span>Toutes les villes</span></> }] : []),
-    ...(cityText && cityText.trim().length >= 2 ? communes.map((c) => ({
+    ...(cityText && cityText.trim().length >= 2 ? found.list.filter((c) => /^\d/.test(cityText.trim()) || matchesCity(c.nom, cityText)).map((c) => ({
       key: `${c.nom}-${c.dep}-${c.lat}`,
       onPick: () => chooseCity(c),
       node: <><PinIcon /><span><Highlight text={c.nom} q={fold(cityText.trim())} /> ({c.dep})</span></>,
     })) : []),
   ]
 
+  const cityHint = !cityText || cityText.trim().length < 2 ? ''
+    : found.text !== cityText ? 'Recherche…'
+      : found.failed ? 'Recherche indisponible, réessayez' : 'Aucune ville trouvée'
+
   const step = Math.max(0, STEPS.indexOf(radius))
   const pct = (step / (STEPS.length - 1)) * 100
   const filtered = q || cat || tag || city
 
   return (
-    <div className="pv-page public-fixed-page">
+    <div className={`pv-page public-fixed-page ${user ? 'pv-desk' : ''}`}>
       <PublicHeader />
       <main ref={main}>
         <div className="pv-top">
           <div className="pv-wrap">
-            <h1>Les vœux près de chez vous</h1>
+            {user && <SpaceTag space="maker" />}
+            <h1>Les vœux près de chez {user ? 'toi' : 'vous'}</h1>
 
             <div className="pv-search">
               <SuggestBox className="q" icon={<SearchIcon size={20} stroke={2.1} />} label="Que cherchez-vous ?" placeholder="Que cherchez-vous ?"
                 value={q} onChange={(v) => set({ q: v })} groups={searchGroups()} emptyText={fq ? 'Aucune suggestion pour cette recherche' : ''}>
-                {q && <button type="button" className="pv-clear" aria-label="Effacer la recherche" onClick={() => set({ q: '' })}><CloseIcon size={15} stroke={2.4} /></button>}
+                {q && <button type="button" className="pv-clear" aria-label="Effacer la recherche" onMouseDown={(e) => e.preventDefault()} onClick={() => set({ q: '' })}><CloseIcon size={15} stroke={2.4} /></button>}
               </SuggestBox>
 
               <SuggestBox className="city" icon={<PinIcon size={20} />} label="Ville" placeholder="Votre ville" inputRef={cityInput}
                 value={cityText ?? city?.nom ?? ''} onChange={setCityText}
-                onFocus={(e) => e.target.select()} onBlur={() => setCityText(null)}
-                groups={[{ items: cityItems }]} emptyText={cityText?.trim().length >= 2 ? 'Aucune ville trouvée' : ''} />
+                onFocus={(e) => e.target.select()} onBlur={commitCity}
+                groups={[{ items: cityItems }]} emptyText={cityHint}>
+                {(cityText ?? city?.nom) && <button type="button" className="pv-clear" aria-label="Effacer la ville" onMouseDown={(e) => e.preventDefault()} onClick={clearCity}><CloseIcon size={15} stroke={2.4} /></button>}
+              </SuggestBox>
 
               <div className={`pv-seg dist ${city ? '' : 'pv-nocity'}`} onClick={city ? undefined : () => cityInput.current?.focus()}>
                 <div className="pv-dist"><span>{city ? 'Dans un rayon de' : 'Distance'}</span><b>{city ? radiusLabel(radius) : 'Toute la France'}</b></div>
@@ -258,11 +326,19 @@ export default function Voeux() {
 
         <div className="pv-wrap pv-results">
           <div className="pv-rh">
-            <h2 aria-live="polite">{wishes ? `${results.length} ${results.length > 1 ? 'vœux trouvés' : 'vœu trouvé'}` : error ? '' : 'Chargement des vœux…'}</h2>
-            {(cat || tag) && (
+            <h2 aria-live="polite">{wishes ? `${results.length} ${onlyFavs
+              ? (results.length > 1 ? 'vœux en favoris' : 'vœu en favori')
+              : (results.length > 1 ? 'vœux trouvés' : 'vœu trouvé')}` : error ? '' : 'Chargement des vœux…'}</h2>
+            {(user || cat || tag) && (
               <div className="pv-filters">
                 {tag && <button type="button" aria-label={`Retirer ${tag.label}`} onClick={() => set({ tag: null })}>{tag.label}<CloseIcon size={13} stroke={2.4} /></button>}
                 {cat && <button type="button" aria-label={`Retirer ${CATEGORY_LABELS[cat]}`} onClick={() => set({ cat: '', tag: null })}>{CATEGORY_LABELS[cat]}<CloseIcon size={13} stroke={2.4} /></button>}
+                {user && wishes && (
+                  <button type="button" className="fav" aria-pressed={onlyFavs} onClick={() => set(onlyFavs ? { fav: false } : { fav: true, q: '', cat: '', tag: null })}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#EF4444" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
+                    Mes favoris{favorites.length > 0 && ` (${favorites.length})`}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -286,12 +362,17 @@ export default function Voeux() {
                 <PublicWishCard key={w.id} wish={w} distance={city ? distanceLabel(city.lat, city.lng, w.latitude, w.longitude) : null} />
               ))}
             </div>
+          ) : onlyFavs && !favorites.length ? (
+            <div className="pv-empty"><b>Aucun favori pour le moment</b>Clique sur le cœur d'un vœu pour le retrouver ici.
+              <div><button type="button" className="pv-cta" onClick={() => set({ fav: false })}>Voir tous les vœux</button></div></div>
           ) : (
             <div className="pv-empty"><b>Aucun vœu ici pour le moment</b>Élargissez votre recherche, ou soyez le premier à faire un vœu.
               {filtered && <div><button type="button" className="pv-cta" onClick={reset}>Voir tous les vœux</button></div>}</div>
           )}
+          {user && <MakeWishBanner slim title="Et toi, de quoi as-tu besoin ?" onClick={makeWish} />}
         </div>
       </main>
+      {user && modal}
     </div>
   )
 }

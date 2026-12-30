@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
-import Header from '../../components/layout/Header'
+import useDesktop from '../../hooks/useDesktop'
+import { ProfileDesk } from '../../components/desktop/ProfileSub'
 import Button from '../../components/ui/Button'
 import useAuthStore from '../../store/authStore'
 import { supabase } from '../../lib/supabase'
@@ -98,6 +99,7 @@ export default function EditProfile() {
   const profile = useAuthStore((s) => s.profile)
   const setProfile = useAuthStore((s) => s.setProfile)
 
+  const desktop = useDesktop()
   const avatarInputRef = useRef(null)
 
   const [nom, setNom] = useState(profile?.nom || '')
@@ -240,19 +242,9 @@ export default function EditProfile() {
     } finally { setSaving(false) }
   }
 
-  return (
-    <div className="h-screen bg-white flex flex-col">
-      <div className="flex items-center justify-between px-5 pt-4 pb-4">
-        <button onClick={() => navigate(-1)} className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F5F5F7]">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M15 19l-7-7 7-7" stroke="#1A1A2E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </button>
-        <h1 className="font-bold text-base text-[#1A1A2E]">{t('profile.edit.titre')}</h1>
-        <div className="w-10"></div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto pb-10">
+  // ─── Blocs communs au téléphone et à l'ordinateur ───
+  const form = (
+    <>
         {/* Avatar centré */}
         <div className="flex justify-center pt-4 pb-6">
           <div className="relative">
@@ -284,7 +276,7 @@ export default function EditProfile() {
         </div>
 
         {/* Formulaire */}
-        <div className="px-5">
+        <div className="pv-fields px-5">
           <FormField label={t('profile.edit.prenom')} value={prenom} onChange={setPrenom} placeholder={t('profile.edit.prenom_ph')} />
           <FormField label={t('profile.edit.nom')} value={nom} onChange={setNom} placeholder={t('profile.edit.nom_ph')} />
           <FormField label={t('profile.edit.pseudo')} value={pseudo} onChange={(v) => setPseudo(v.replace(/[^a-zA-Z0-9_ ]/g, ''))} placeholder={t('profile.edit.pseudo_ph')} />
@@ -397,9 +389,11 @@ export default function EditProfile() {
             </Button>
           </div>
         </div>
-      </div>
+    </>
+  )
 
-      {/* Modal photo */}
+  const modals = (
+    <>
       <PhotoModal
         open={photoModal}
         onClose={() => setPhotoModal(false)}
@@ -411,6 +405,29 @@ export default function EditProfile() {
         onDelete={handleDeleteAvatar}
       />
       <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarPick} />
+    </>
+  )
+
+  if (desktop) return <ProfileDesk modals={modals}>{form}</ProfileDesk>
+
+  return (
+    <div className="h-screen bg-white flex flex-col">
+      <div className="flex items-center justify-between px-5 pt-4 pb-4">
+        <button onClick={() => navigate(-1)} className="w-10 h-10 rounded-full flex items-center justify-center bg-[#F5F5F7]">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M15 19l-7-7 7-7" stroke="#1A1A2E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </button>
+        <h1 className="font-bold text-base text-[#1A1A2E]">{t('profile.edit.titre')}</h1>
+        <div className="w-10"></div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto pb-10">
+        {form}
+      </div>
+
+      {/* Modal photo */}
+      {modals}
     </div>
   )
 }

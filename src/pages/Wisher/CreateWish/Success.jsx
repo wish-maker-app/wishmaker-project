@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import confetti from 'canvas-confetti'
-import Button from '../../../components/ui/Button'
+import useDesktop from '../../../hooks/useDesktop'
+import DeskPage from '../../../components/desktop/DeskPage'
 import useWishFormStore from '../../../store/wishFormStore'
 
 export default function Success() {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const desktop = useDesktop()
   const reset = useWishFormStore((s) => s.reset)
 
   useEffect(() => {
@@ -26,6 +28,20 @@ export default function Success() {
   function handleHome() {
     reset()
     navigate('/wisher', { replace: true })
+  }
+
+  if (desktop) {
+    return (
+      <DeskPage>
+        <div className="pv-wrap pv-body">
+          <section className="pv-panel pv-sent">
+            <h1 className="pv-title">{t('wisher.create.succes_titre')}</h1>
+            <p>{t('wisher.create.succes_sous')}<br />{t('wisher.create.succes_extra')}</p>
+            <button type="button" className="pv-cta" onClick={handleHome}>{t('desktop.voir_mes_voeux')}</button>
+          </section>
+        </div>
+      </DeskPage>
+    )
   }
 
   return (

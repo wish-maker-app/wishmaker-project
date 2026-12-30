@@ -2,12 +2,15 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import toast from 'react-hot-toast'
 import Header from '../../../components/layout/Header'
 import Button from '../../../components/ui/Button'
+import useDesktop from '../../../hooks/useDesktop'
+import WishSteps from '../../../components/desktop/WishSteps'
+import { LocateIcon } from '../../../components/public/icons'
 import useWishFormStore from '../../../store/wishFormStore'
 import useOnboardingStore from '../../../store/onboardingStore'
 import { parseNominatim, formatLocation } from '../../../lib/geo'
@@ -77,6 +80,7 @@ function StepProgress({ current, total = 4 }) {
 export default function Step3() {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const desktop = useDesktop()
   const { latitude: savedLat, longitude: savedLng, quartier: savedQuartier, ville: savedVille, code_postal: savedCP, setLocation } = useWishFormStore()
   const { latitude: userLat, longitude: userLng } = useOnboardingStore()
 
@@ -203,6 +207,98 @@ export default function Step3() {
     )
   }
 
+  const addressField = (
+          <div className="flex-1 relative">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke={pin ? '#5B6BF5' : '#8A8A9A'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="M21 21l-4.35-4.35"/>
+              </svg>
+            </span>
+            <input
+              ref={inputRef}
+              type="text"
+              value={searchQuery}
+              onChange={handleSearchChange}
+              onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+              placeholder={t('wisher.create.step3.placeholder')}
+              className={`w-full h-11 pl-10 pr-10 rounded-2xl text-sm transition-colors focus:outline-none ${
+                pin
+                  ? 'border-2 border-[#5B6BF5] bg-[#EEF0FF] text-[#5B6BF5] font-medium'
+                  : 'border border-[#E0E0E0] bg-[#F5F5F7] text-[#1A1A2E] placeholder:text-[#B0B0B0] focus:border-[#5B6BF5] focus:ring-1 focus:ring-[#5B6BF5]/20'
+              }`}
+            />
+            {searchQuery && (
+              <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={pin ? '#5B6BF5' : '#8A8A9A'} strokeWidth="2" strokeLinecap="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M15 9l-6 6M9 9l6 6"/>
+                </svg>
+              </button>
+            )}
+          </div>
+  )
+
+  const suggestionList = (
+        <AnimatePresence>
+          {showSuggestions && suggestions.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className={`${desktop ? 'left-0 right-0 top-full' : 'left-5 right-5'} absolute mt-1 bg-white rounded-xl border border-[#E0E0E0] shadow-lg overflow-hidden`}
+            >
+              {suggestions.map((s, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => handleSelectSuggestion(s)}
+                  className="w-full flex items-start gap-3 px-4 py-3 hover:bg-[#F5F5F7] transition-colors text-left border-b border-[#F0F0F0] last:border-b-0"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8A9A" strokeWidth="2" className="flex-shrink-0 mt-0.5">
+                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                    <circle cx="12" cy="9" r="2.5"/>
+                  </svg>
+                  <span className="text-sm text-[#1A1A2E] line-clamp-2">{formatLocation(s) || s.adresse_raw}</span>
+                </button>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+  )
+
+  const map = (
+        <MapContainer
+          center={defaultCenter}
+          zoom={savedLat || userLat ? 13 : 5}
+          scrollWheelZoom
+          style={{ width: '100%', height: '100%' }}
+          zoomControl={false}
+        >
+          <MapResizer />
+          <TileLayer url="https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png?api_key=807a4d35-91c2-44be-87d1-ae533ada8f56" attribution='&copy; Stadia Maps &copy; OpenStreetMap' />
+          {desktop && <ZoomControl position="bottomright" />}
+          <MapClickHandler onMapClick={handleMapClick} />
+          {pin && <Marker position={[pin.lat, pin.lng]} icon={customIcon} />}
+          {flyTarget && <MapFlyTo center={flyTarget} zoom={15} />}
+        </MapContainer>
+  )
+
+  if (desktop) {
+    return (
+      <WishSteps step={3} title={t('desktop.lieu_titre')} intro={t('wisher.create.step3.intro')}
+        footer={{ label: t('common.continuer'), disabled: !pin, onClick: () => navigate('/wisher/create/4') }}>
+        <div className="relative z-[500]">{addressField}{suggestionList}</div>
+        <div className="pv-locate">
+          <button type="button" onClick={handleGeolocate} disabled={geoLoading}>
+            <LocateIcon size={17} stroke={2.1} />{geoLoading ? t('desktop.chargement') : t('desktop.ma_position')}
+          </button>
+          {t('desktop.ou_carte')}
+        </div>
+        <div className="pv-map">{map}</div>
+      </WishSteps>
+    )
+  }
+
   return (
     <div className="h-screen bg-white flex flex-col">
       <Header title={t('wisher.create.step3_titre')} onBack={() => navigate('/wisher/create/2')} />
@@ -239,80 +335,17 @@ export default function Step3() {
           </motion.button>
 
           {/* Input adresse */}
-          <div className="flex-1 relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
-              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke={pin ? '#5B6BF5' : '#8A8A9A'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8"/>
-                <path d="M21 21l-4.35-4.35"/>
-              </svg>
-            </span>
-            <input
-              ref={inputRef}
-              type="text"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-              placeholder={t('wisher.create.step3.placeholder')}
-              className={`w-full h-11 pl-10 pr-10 rounded-2xl text-sm transition-colors focus:outline-none ${
-                pin
-                  ? 'border-2 border-[#5B6BF5] bg-[#EEF0FF] text-[#5B6BF5] font-medium'
-                  : 'border border-[#E0E0E0] bg-[#F5F5F7] text-[#1A1A2E] placeholder:text-[#B0B0B0] focus:border-[#5B6BF5] focus:ring-1 focus:ring-[#5B6BF5]/20'
-              }`}
-            />
-            {searchQuery && (
-              <button onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={pin ? '#5B6BF5' : '#8A8A9A'} strokeWidth="2" strokeLinecap="round">
-                  <circle cx="12" cy="12" r="10"/>
-                  <path d="M15 9l-6 6M9 9l6 6"/>
-                </svg>
-              </button>
-            )}
-          </div>
+          {addressField}
         </div>
 
         {/* Suggestions dropdown */}
-        <AnimatePresence>
-          {showSuggestions && suggestions.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              className="absolute left-5 right-5 mt-1 bg-white rounded-xl border border-[#E0E0E0] shadow-lg overflow-hidden"
-            >
-              {suggestions.map((s, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleSelectSuggestion(s)}
-                  className="w-full flex items-start gap-3 px-4 py-3 hover:bg-[#F5F5F7] transition-colors text-left border-b border-[#F0F0F0] last:border-b-0"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A8A9A" strokeWidth="2" className="flex-shrink-0 mt-0.5">
-                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
-                    <circle cx="12" cy="9" r="2.5"/>
-                  </svg>
-                  <span className="text-sm text-[#1A1A2E] line-clamp-2">{formatLocation(s) || s.adresse_raw}</span>
-                </button>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {suggestionList}
 
       </div>
 
       {/* Carte */}
       <div className="flex-1 relative z-0 overflow-hidden mx-5 mb-3 rounded-2xl border border-[#E0E0E0]">
-        <MapContainer
-          center={defaultCenter}
-          zoom={savedLat || userLat ? 13 : 5}
-          scrollWheelZoom
-          style={{ width: '100%', height: '100%' }}
-          zoomControl={false}
-        >
-          <MapResizer />
-          <TileLayer url="https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png?api_key=807a4d35-91c2-44be-87d1-ae533ada8f56" attribution='&copy; Stadia Maps &copy; OpenStreetMap' />
-          <MapClickHandler onMapClick={handleMapClick} />
-          {pin && <Marker position={[pin.lat, pin.lng]} icon={customIcon} />}
-          {flyTarget && <MapFlyTo center={flyTarget} zoom={15} />}
-        </MapContainer>
+        {map}
 
         {!pin && (
           <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[400] bg-white/90 backdrop-blur rounded-full px-3 py-1.5 shadow-sm">

@@ -80,7 +80,8 @@ function RatingModal({ open, onClose, onSubmit, interlocuteurName, loading }) {
   )
 }
 
-export default function Chat() {
+/** `embedded` : discussion affichée à droite de la liste, sur ordinateur. */
+export default function Chat({ embedded = false }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { id } = useParams()
@@ -493,8 +494,8 @@ export default function Chat() {
 
   return (
     <div
-      className={`bg-[#FAFAFA] flex flex-col${vv ? '' : ' h-screen'}`}
-      style={vv ? {
+      className={`bg-[#FAFAFA] flex flex-col${embedded ? ' h-full' : vv ? '' : ' h-screen'}`}
+      style={vv && !embedded ? {
         position: 'fixed',
         top: 0,
         left: '50%',
@@ -508,11 +509,13 @@ export default function Chat() {
 
       {/* Header */}
       <div className="bg-white px-4 pt-4 pb-3 flex items-center gap-3 border-b border-[#F0F0F0]">
-        <button onClick={() => navigate(`/messages?tab=${fromTab}`)} className="p-1">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M15 18l-6-6 6-6" stroke="#1A1A2E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </button>
+        {!embedded && (
+          <button onClick={() => navigate(`/messages?tab=${fromTab}`)} className="p-1">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M15 18l-6-6 6-6" stroke="#1A1A2E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+        )}
         <div
           className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer active:opacity-80 transition-opacity"
           onClick={() => {

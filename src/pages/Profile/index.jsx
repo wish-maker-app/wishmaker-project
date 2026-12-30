@@ -13,6 +13,8 @@ import { supabase } from '../../lib/supabase'
 import AccountTypeBadge from '../../components/ui/AccountTypeBadge'
 import { requestPushPermission, getNotifPermission } from '../../lib/pushNotifications'
 import { getMyBlockedList, unblockUser } from '../../lib/blocks'
+import useDesktop from '../../hooks/useDesktop'
+import DeskPage from '../../components/desktop/DeskPage'
 
 // ── Composants utilitaires ──
 
@@ -57,6 +59,7 @@ const icons = {
 }
 
 export default function Profile() {
+  const desktop = useDesktop()
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
   const { signOut } = useAuth()
@@ -173,43 +176,9 @@ export default function Profile() {
     toast.success(t('profile.lang_updated'))
   }
 
-  return (
-    <div className="h-screen bg-white flex flex-col">
-
-      {/* Header profil — fixe en haut, separe du contenu par une fine border */}
-      <div className="px-5 pt-4 pb-4 flex items-center gap-4 flex-shrink-0 border-b border-[#EEEEF2]">
-        <div className="w-16 h-16 rounded-full overflow-hidden flex-shrink-0 border border-[#E8E8E8]">
-          {profile.avatar_url ? (
-            <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center font-bold text-white text-lg"
-              style={{ background: 'linear-gradient(135deg,#5B6BF5,#9B59F5)' }}>
-              {profile?.prenom?.[0] || ''}{profile?.nom?.[0] || ''}
-            </div>
-          )}
-        </div>
-        <div>
-          <p className="text-lg font-bold text-[#1A1A2E]">{profile.prenom} {profile.nom}</p>
-          <p className="text-[13px] text-[#5B6BF5] font-medium">
-            {profile.pseudo || `user_${(profile.id || '0000').slice(0, 4)}`}
-          </p>
-          <div className="flex items-center gap-2 mt-1">
-            <AccountTypeBadge type={profile.type_compte} />
-            {profile.rating > 0 ? (
-              <div className="flex items-center gap-1">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="#F5C542"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                <span className="text-xs font-semibold text-[#1A1A2E]">{profile.rating}</span>
-              </div>
-            ) : (
-              <span className="text-xs text-[#8A8A9A]">{t('profile.aucun_avis')}</span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Contenu scrollable */}
-      <div className="flex-1 px-5 pb-28 overflow-y-auto">
-
+  // ─── Blocs communs au téléphone et à l'ordinateur ───
+  const personal = (
+    <>
         <SectionTitle title={t('profile.section_personal')} />
         <ProfileItem icon={icons.user} label={t('profile.item_profil')} onClick={() => navigate('/profile/edit')} />
         <ProfileItem
@@ -229,11 +198,17 @@ export default function Profile() {
             onClick={() => navigate('/profile/pro-tags')}
           />
         )}
-
+    </>
+  )
+  const security = (
+    <>
         <SectionTitle title={t('profile.section_security')} />
         <ProfileItem icon={icons.lock} label={t('profile.item_password')}
           onClick={() => { setNewPwd(''); setConfirmPwd(''); setEditModal('password') }} />
-
+    </>
+  )
+  const general = (
+    <>
         <SectionTitle title={t('profile.section_general')} />
         <ProfileItem icon={icons.globe} label={t('profile.item_langue')} onClick={() => setEditModal('langue')} />
         <ProfileItem
@@ -264,15 +239,10 @@ export default function Profile() {
           value={profile?.email_consent ? t('profile.emails_on') : t('profile.emails_off')}
           onClick={() => (profile?.email_consent ? setConfirmEmailsOff(true) : saveEmailConsent(true))}
         />
-
-        {isAdmin && (
-          <>
-            <SectionTitle title={t('profile.section_admin')} />
-            <ProfileItem icon={icons.chart} label={t('profile.item_admin_stats')} onClick={() => navigate('/admin/stats')} />
-            <ProfileItem icon={icons.shield} label={t('profile.item_admin_panel')} onClick={() => navigate('/admin')} />
-          </>
-        )}
-
+    </>
+  )
+  const about = (
+    <>
         <SectionTitle title={t('profile.section_about')} />
         <ProfileItem icon={icons.legal} label={t('profile.item_legal')} onClick={() => navigate('/mentions-legales')} />
         <ProfileItem icon={icons.legal} label={t('profile.item_cgu')} onClick={() => navigate('/cgu')} />
@@ -280,10 +250,30 @@ export default function Profile() {
         <ProfileItem icon={icons.legal} label={t('profile.item_privacy')} onClick={() => navigate('/privacy')} />
         <ProfileItem icon={icons.help} label={t('profile.item_help')} onClick={() => navigate('/support')} />
         <ProfileItem icon={icons.trash} label="Supprimer mon compte" onClick={() => setShowDeleteConfirm(true)} />
-        {/* Version du code réellement exécuté sur CET appareil (diagnostic :
-            un vieux Service Worker peut servir un ancien bundle) */}
-        <p className="text-center text-[11px] text-[#C0C0C8] mt-3">Wish Maker {APP_VERSION}</p>
-
+    </>
+  )
+  const admin = isAdmin && (
+    <>
+            <SectionTitle title={t('profile.section_admin')} />
+            <ProfileItem icon={icons.chart} label={t('profile.item_admin_stats')} onClick={() => navigate('/admin/stats')} />
+            <ProfileItem icon={icons.shield} label={t('profile.item_admin_panel')} onClick={() => navigate('/admin')} />
+    </>
+  )
+  const rating = (
+    <>
+            <AccountTypeBadge type={profile.type_compte} />
+            {profile.rating > 0 ? (
+              <div className="flex items-center gap-1">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#F5C542"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                <span className="text-xs font-semibold text-[#1A1A2E]">{profile.rating}</span>
+              </div>
+            ) : (
+              <span className="text-xs text-[#8A8A9A]">{t('profile.aucun_avis')}</span>
+            )}
+    </>
+  )
+  const actions = (
+    <>
         {/* Inviter des amis */}
         <motion.button
           whileTap={{ scale: 0.97 }}
@@ -326,8 +316,10 @@ export default function Profile() {
         >
           {t('profile.deconnexion')}
         </motion.button>
-      </div>
-
+    </>
+  )
+  const modals = (
+    <>
       {/* Modal mot de passe */}
       <EditModal open={editModal === 'password'} onClose={() => setEditModal(null)} title={t('profile.password.modal_titre')}>
         <div className="mb-4">
@@ -579,6 +571,87 @@ export default function Profile() {
           </button>
         </div>
       </EditModal>
+    </>
+  )
+
+  if (desktop) {
+    return (
+      <DeskPage modals={modals}>
+        <div className="pv-wrap pv-body">
+          <h1 className="pv-title">{t('profile.titre')}</h1>
+          <div className="pv-prof">
+            <section className="pv-panel">
+              <div className="w-[84px] h-[84px] mt-1 mb-3 rounded-full overflow-hidden flex items-center justify-center font-bold text-white text-[28px]"
+                style={{ background: 'linear-gradient(135deg,#5B6BF5,#9B59F5)' }}>
+                {profile.avatar_url
+                  ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                  : <>{profile.prenom?.[0] || ''}{profile.nom?.[0] || ''}</>}
+              </div>
+              <h2 className="!text-[19px] !mb-0">{profile.prenom} {profile.nom}</h2>
+              <p className="!text-[#5B6BF5] font-medium">{profile.pseudo || `user_${(profile.id || '0000').slice(0, 4)}`}</p>
+              <div className="flex items-center gap-2 mt-2">{rating}</div>
+              {actions}
+              <p className="!text-[11px]">Wish Maker {APP_VERSION}</p>
+            </section>
+            <div>
+              <div>
+                <section className="pv-panel">{personal}</section>
+                <section className="pv-panel">{security}</section>
+                {admin && <section className="pv-panel">{admin}</section>}
+              </div>
+              <div>
+                <section className="pv-panel">{general}</section>
+                <section className="pv-panel">{about}</section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </DeskPage>
+    )
+  }
+
+  return (
+    <div className="h-screen bg-white flex flex-col">
+
+      {/* Header profil — fixe en haut, separe du contenu par une fine border */}
+      <div className="px-5 pt-4 pb-4 flex items-center gap-4 flex-shrink-0 border-b border-[#EEEEF2]">
+        <div className="w-16 h-16 rounded-full overflow-hidden flex-shrink-0 border border-[#E8E8E8]">
+          {profile.avatar_url ? (
+            <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center font-bold text-white text-lg"
+              style={{ background: 'linear-gradient(135deg,#5B6BF5,#9B59F5)' }}>
+              {profile?.prenom?.[0] || ''}{profile?.nom?.[0] || ''}
+            </div>
+          )}
+        </div>
+        <div>
+          <p className="text-lg font-bold text-[#1A1A2E]">{profile.prenom} {profile.nom}</p>
+          <p className="text-[13px] text-[#5B6BF5] font-medium">
+            {profile.pseudo || `user_${(profile.id || '0000').slice(0, 4)}`}
+          </p>
+          <div className="flex items-center gap-2 mt-1">
+            {rating}
+          </div>
+        </div>
+      </div>
+
+      {/* Contenu scrollable */}
+      <div className="flex-1 px-5 pb-28 overflow-y-auto">
+
+        {personal}
+        {security}
+        {general}
+        {admin}
+        {about}
+        {/* Version du code réellement exécuté sur CET appareil (diagnostic :
+            un vieux Service Worker peut servir un ancien bundle) */}
+        <p className="text-center text-[11px] text-[#C0C0C8] mt-3">Wish Maker {APP_VERSION}</p>
+
+        {actions}
+      </div>
+
+      {modals}
 
       <BottomTabBar />
     </div>

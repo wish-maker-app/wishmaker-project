@@ -1,9 +1,11 @@
-import { createBrowserRouter, Navigate, Outlet, useRouteError } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet, useParams, useRouteError } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import useAuthStore from '../store/authStore'
 import RootLayout from '../components/layout/RootLayout'
 import { isSuspendedActive } from '../lib/suspension'
 import { nextSetupStep } from '../lib/setupSteps'
+import useDesktop from '../hooks/useDesktop'
+import Framed from '../components/desktop/Framed'
 
 // Pages — chargement lazy pour les performances
 import { lazy, Suspense } from 'react'
@@ -64,6 +66,7 @@ const UserWishes  = lazy(() => import('../pages/Maker/UserWishes'))
 const MakerSuccess = lazy(() => import('../pages/Maker/Success'))
 
 // Messages
+const MessagesLayout = lazy(() => import('../pages/Messages/Layout'))
 const Inbox = lazy(() => import('../pages/Messages/Inbox'))
 const Chat  = lazy(() => import('../pages/Messages/Chat'))
 
@@ -154,7 +157,7 @@ function SetupRoute() {
   const profile = useAuthStore((s) => s.profile)
   if (!user) return <Navigate to="/auth" replace />
   if (profile?.onboarding_completed) return <Navigate to="/maker" replace />
-  return <Outlet />
+  return <Framed />
 }
 
 function PublicRoute() {
@@ -167,6 +170,19 @@ function PublicRoute() {
     if (missing) return <Navigate to={missing} replace />
   }
   return <Outlet />
+}
+
+// Fil des vœux : sur ordinateur, c'est la page /voeux du site.
+function PhoneOnly({ children }) {
+  return useDesktop() ? <Navigate to="/voeux" replace /> : children
+}
+
+// Visiteur sur ordinateur : page publique du vœu.
+function WishEntry() {
+  const { id } = useParams()
+  const user = useAuthStore((s) => s.user)
+  const desktop = useDesktop()
+  return desktop && !user ? <Navigate to={`/voeux/${id}`} replace /> : <WishDetail key={id} />
 }
 
 // ──────────────────────────────────────────────
@@ -183,7 +199,10 @@ const router = createBrowserRouter([
   },
 
   // Écran compte suspendu (hors ProtectedRoute pour éviter la boucle de redirect)
-  { path: '/suspended',       element: <Suspense fallback={<PageLoader />}><Suspended /></Suspense> },
+  {
+    element: <Framed />,
+    children: [{ path: '/suspended', element: <Suspense fallback={<PageLoader />}><Suspended /></Suspense> }],
+  },
 
   // Pages publiques (accessibles a tous, hors wrappers auth)
   { path: '/support',         element: <Suspense fallback={<PageLoader />}><Support /></Suspense> },
@@ -238,9 +257,9 @@ const router = createBrowserRouter([
   {
     element: <ProtectedRoute allowGuest />,
     children: [
-      { path: '/maker',               element: <Suspense fallback={<PageLoader />}><MakerHome /></Suspense> },
-      { path: '/maker/filters',       element: <Suspense fallback={<PageLoader />}><MakerFilters /></Suspense> },
-      { path: '/maker/wish/:id',      element: <Suspense fallback={<PageLoader />}><WishDetail /></Suspense> },
+      { path: '/maker',               element: <Suspense fallback={<PageLoader />}><PhoneOnly><MakerHome /></PhoneOnly></Suspense> },
+      { path: '/maker/filters',       element: <Suspense fallback={<PageLoader />}><PhoneOnly><MakerFilters /></PhoneOnly></Suspense> },
+      { path: '/maker/wish/:id',      element: <Suspense fallback={<PageLoader />}><WishEntry /></Suspense> },
     ],
   },
 
@@ -261,13 +280,22 @@ const router = createBrowserRouter([
       { path: '/wisher/edit/:wishId', element: <Suspense fallback={<PageLoader />}><EditWish /></Suspense> },
 
       // Maker
-      { path: '/maker/search',        element: <Suspense fallback={<PageLoader />}><MakerSearch /></Suspense> },
+      { path: '/maker/search',        element: <Suspense fallback={<PageLoader />}><PhoneOnly><MakerSearch /></PhoneOnly></Suspense> },
       { path: '/maker/user/:userId',  element: <Suspense fallback={<PageLoader />}><UserWishes /></Suspense> },
-      { path: '/maker/success',       element: <Suspense fallback={<PageLoader />}><MakerSuccess /></Suspense> },
+      {
+        element: <Framed />,
+        children: [{ path: '/maker/success', element: <Suspense fallback={<PageLoader />}><MakerSuccess /></Suspense> }],
+      },
 
       // Messages
-      { path: '/messages',            element: <Suspense fallback={<PageLoader />}><Inbox /></Suspense> },
-      { path: '/messages/:id',        element: <Suspense fallback={<PageLoader />}><Chat /></Suspense> },
+      {
+        path: '/messages',
+        element: <Suspense fallback={<PageLoader />}><MessagesLayout /></Suspense>,
+        children: [
+          { index: true, element: <Suspense fallback={<PageLoader />}><Inbox /></Suspense> },
+          { path: ':id', element: <Suspense fallback={<PageLoader />}><Chat /></Suspense> },
+        ],
+      },
 
       // Profile
       { path: '/profile',             element: <Suspense fallback={<PageLoader />}><Profile /></Suspense> },

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_LABELS, DEFAULT_CATEGORY_COLOR } from '../../lib/categoryIcons'
 import { PinIcon } from './icons'
+import FavoriteButton from '../ui/FavoriteButton'
 import { timeAgo, rewardPills } from '../../lib/publicWishFormat'
 
 export function WishVisual({ wish, iconSize = 46, className = '', src }) {
@@ -22,27 +23,33 @@ export function RewardPills({ wish }) {
   ))
 }
 
-/** Carte d'un vœu sur le site. `distance` (facultatif) s'ajoute à la ville. */
+/**
+ * Carte d'un vœu sur le site. La bulle montre la distance, ou la ville tant qu'on
+ * ne sait pas d'où part la personne. Cœur des favoris pour une personne connectée.
+ */
 export default function PublicWishCard({ wish, distance }) {
-  const place = [wish.ville, distance].filter(Boolean).join(' · ')
+  const place = distance || wish.ville
   return (
-    <Link className="pv-card" to={`/voeux/${wish.id}`}>
-      <span className="pv-picwrap">
-        <WishVisual wish={wish} />
-        {place && <span className="pv-place"><PinIcon size={12} stroke={2.2} /><span>{place}</span></span>}
-        {wish.urgent && <span className="pv-urgent">Urgent</span>}
-      </span>
-      <span className="pv-tx">
-        <h3>{wish.titre}</h3>
-        <span className="pv-desc">{wish.description}</span>
-        <span className="pv-pills"><RewardPills wish={wish} /></span>
-        <span className="pv-ft">
-          <span className="pv-av" aria-hidden="true">{wish.pseudo[0].toUpperCase()}</span>
-          <b>{wish.pseudo}</b>
-          <span>{timeAgo(wish.created_at)}</span>
+    <div className="pv-item">
+      <Link className="pv-card" to={`/voeux/${wish.id}`}>
+        <span className="pv-picwrap">
+          <WishVisual wish={wish} />
+          {place && <span className="pv-place"><PinIcon size={12} stroke={2.2} /><span>{place}</span></span>}
+          {wish.urgent && <span className="pv-urgent">Urgent</span>}
         </span>
-      </span>
-    </Link>
+        <span className="pv-tx">
+          <h3>{wish.titre}</h3>
+          <span className="pv-desc">{wish.description}</span>
+          <span className="pv-pills"><RewardPills wish={wish} /></span>
+          <span className="pv-ft">
+            <span className="pv-av" aria-hidden="true">{wish.pseudo[0].toUpperCase()}</span>
+            <b>{wish.pseudo}</b>
+            <span>{timeAgo(wish.created_at)}</span>
+          </span>
+        </span>
+      </Link>
+      <FavoriteButton wish={wish} size={18} />
+    </div>
   )
 }
 

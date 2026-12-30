@@ -64,7 +64,7 @@ function WishThumb({ wish, size = 52 }) {
  * - Tap ailleurs ou swipe right referme
  * - Tap sur la ligne (quand fermée) ouvre la conversation
  */
-function ConversationItem({ conv, onClick, onDelete }) {
+function ConversationItem({ conv, active, onClick, onDelete }) {
   const x = useMotionValue(0)
   const bgOpacity = useTransform(x, [-SWIPE_REVEAL, -20, 0], [1, 0.6, 0])
   const [isOpen, setIsOpen] = useState(false)
@@ -125,7 +125,7 @@ function ConversationItem({ conv, onClick, onDelete }) {
           className="flex items-center gap-3 w-full px-5 py-3 text-left relative"
           // Background plus marque (bleute) si messages non lus → repere immediat
           // dans la liste façon iMessage / WhatsApp.
-          style={{ background: conv.non_lus > 0 ? '#F2F4FF' : '#fff' }}
+          style={{ background: active ? '#E6EAFF' : conv.non_lus > 0 ? '#F2F4FF' : '#fff' }}
         >
           <WishThumb wish={conv.wish} />
           <div className="flex-1 min-w-0">
@@ -231,11 +231,12 @@ function transformConversation(conv, userId) {
   }
 }
 
-export default function Inbox() {
+/** `embedded` : liste affichée à gauche de la discussion, sur ordinateur. */
+export default function Inbox({ embedded = false, activeId = null }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
-  const [tab, setTab] = useState(searchParams.get('tab') || 'missions')
+  const [chosenTab, setTab] = useState(searchParams.get('tab'))
   const [search, setSearch] = useState('')
   const [toDelete, setToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
@@ -365,7 +366,17 @@ export default function Inbox() {
     setToDelete(null)
   }
 
+  // Ordinateur : la liste reste affichée quand on change, crée ou supprime une
+  // conversation → on la recharge (sur téléphone, la page est rouverte à chaque fois).
+  useEffect(() => {
+    if (embedded) loadConversations({ force: true }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embedded, activeId])
+
   const transformed = conversations.map((c) => transformConversation(c, userId))
+  // Sans onglet demandé : celui de la conversation ouverte, sinon les missions.
+  const activeType = transformed.find((c) => c.id === activeId)?.type
+  const tab = chosenTab || (activeType === 'voeu' ? 'voeux' : 'missions')
 
   const unreadVoeux = transformed.filter((c) => c.type === 'voeu' && c.non_lus > 0).reduce((sum, c) => sum + c.non_lus, 0)
   const unreadMissions = transformed.filter((c) => c.type === 'mission' && c.non_lus > 0).reduce((sum, c) => sum + c.non_lus, 0)
@@ -381,12 +392,14 @@ export default function Inbox() {
     )
 
   return (
-    <div className="h-screen bg-white flex flex-col overflow-hidden">
+    <div className={`${embedded ? 'h-full' : 'h-screen'} bg-white flex flex-col overflow-hidden`}>
 
       {/* Header */}
-      <div className="px-5 pt-4 pb-2">
-        <h1 className="text-xl font-bold text-[#1A1A2E] text-center">{t('messages.titre')}</h1>
-      </div>
+      {!embedded && (
+        <div className="px-5 pt-4 pb-2">
+          <h1 className="text-xl font-bold text-[#1A1A2E] text-center">{t('messages.titre')}</h1>
+        </div>
+      )}
 
       {/* Barre de recherche */}
       <div className="px-5 pt-3 pb-2">
@@ -449,7 +462,7 @@ export default function Inbox() {
       {/* Liste des conversations */}
       <PullToRefresh
         className="flex-1"
-        contentClassName="pb-28"
+        contentClassName={embedded ? 'pb-4' : 'pb-28'}
         onRefresh={() => loadConversations({ force: true })}
       >
         <AnimatePresence initial={false}>
@@ -463,6 +476,7 @@ export default function Inbox() {
               >
                 <ConversationItem
                   conv={conv}
+                  active={conv.id === activeId}
                   onClick={() => navigate(`/messages/${conv.id}?tab=${tab}`)}
                   onDelete={(c) => setToDelete(c)}
                 />
@@ -491,7 +505,7 @@ export default function Inbox() {
         onConfirm={confirmDelete}
       />
 
-      <BottomTabBar />
+      {!embedded && <BottomTabBar />}
     </div>
   )
 }

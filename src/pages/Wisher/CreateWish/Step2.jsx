@@ -6,6 +6,8 @@ import toast from 'react-hot-toast'
 import Header from '../../../components/layout/Header'
 import Button from '../../../components/ui/Button'
 import CategoryFallback from '../../../components/ui/CategoryFallback'
+import useDesktop from '../../../hooks/useDesktop'
+import WishSteps from '../../../components/desktop/WishSteps'
 import useWishFormStore from '../../../store/wishFormStore'
 import { useCatalog } from '../../../hooks/useTags'
 
@@ -41,6 +43,7 @@ function StepProgress({ current, total = 4 }) {
 export default function Step2() {
   const navigate = useNavigate()
   const { t } = useTranslation()
+  const desktop = useDesktop()
   const { images, setImages, category_id } = useWishFormStore()
   const { categories } = useCatalog()
   const inputRef = useRef()
@@ -123,27 +126,14 @@ export default function Step2() {
     setImages(filtered)
   }
 
-  return (
-    <div className="h-screen bg-white flex flex-col">
-      <Header title={t('wisher.create.step2_titre')} onBack={() => navigate('/wisher/create/1')} />
-      <StepProgress current={2} />
-
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex-1 flex flex-col px-5 pt-2 pb-10 gap-5"
-      >
-        <p className="text-sm text-[#8A8A9A]">
-          {t('wisher.create.step2.intro')}
-        </p>
-
-        {/* Grille de photos */}
-        <div className="grid grid-cols-3 gap-3">
+  const photos = (
+    <>
+        <div className="pv-photos grid grid-cols-3 gap-3">
           {/* Prévisualisation icône = ce qu'on verra si pas de photo.
               La catégorie est dérivée des mots-clés à l'étape 4, donc à ce
               stade on affiche un placeholder générique (sparkle ✨ sur
               gradient violet par défaut). */}
-          {images.length === 0 && (
+          {images.length === 0 && !desktop && (
             <div className="relative aspect-square rounded-2xl overflow-hidden">
               <CategoryFallback slug={categorySlug} iconSize={36} />
               <div className="absolute bottom-1.5 inset-x-0 text-center">
@@ -250,6 +240,38 @@ export default function Step2() {
         </div>
 
         <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
+    </>
+  )
+
+  if (desktop) {
+    return (
+      <WishSteps step={2} title={t('wisher.create.step2_titre')} intro={t('wisher.create.step2.intro')}
+        footer={{
+          label: images.length === 0 ? t('wisher.create.step2.passer') : t('common.continuer'),
+          disabled: processing > 0,
+          onClick: () => navigate('/wisher/create/3'),
+        }}>
+        {photos}
+      </WishSteps>
+    )
+  }
+
+  return (
+    <div className="h-screen bg-white flex flex-col">
+      <Header title={t('wisher.create.step2_titre')} onBack={() => navigate('/wisher/create/1')} />
+      <StepProgress current={2} />
+
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex-1 flex flex-col px-5 pt-2 pb-10 gap-5"
+      >
+        <p className="text-sm text-[#8A8A9A]">
+          {t('wisher.create.step2.intro')}
+        </p>
+
+        {/* Grille de photos */}
+        {photos}
 
         <div className="mt-auto flex flex-col gap-3">
           <Button

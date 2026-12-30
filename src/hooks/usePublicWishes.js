@@ -34,7 +34,7 @@ function toPublicWish(row) {
   }
 }
 
-const useStore = create(() => ({ wishes: null, at: 0, catalog: null }))
+const useStore = create(() => ({ wishes: null, at: 0, uid: null, catalog: null }))
 
 async function fetchWishes() {
   const { data, error } = await withTimeout(supabase
@@ -55,22 +55,24 @@ async function fetchWishes() {
 }
 
 export function usePublicWishes() {
-  const wishes = useStore((s) => s.wishes)
+  // La liste dépend du compte (utilisateurs bloqués) : on la recharge à la connexion.
+  const uid = useAuthStore((s) => s.user?.id ?? null)
+  const wishes = useStore((s) => (s.uid === uid ? s.wishes : null))
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const s = useStore.getState()
-    if (s.wishes && Date.now() - s.at < CACHE_MS) return
+    if (s.wishes && s.uid === uid && Date.now() - s.at < CACHE_MS) return
     let alive = true
     fetchWishes()
-      .then((list) => { useStore.setState({ wishes: list, at: Date.now() }) })
+      .then((list) => { if (alive) useStore.setState({ wishes: list, at: Date.now(), uid }) })
       .catch((err) => {
         console.error('[voeux publics]', err)
         if (alive) setError(true)
       })
     return () => { alive = false }
-  }, [attempt])
+  }, [attempt, uid])
 
   return {
     wishes,
@@ -132,6 +134,9 @@ export function usePublicCatalog() {
 /** Filtres de /voeux, gardés en mémoire pour les retrouver au retour d'un vœu. */
 export const usePublicFilters = create((set) => ({
   q: '', cat: '', tag: null, city: null, radius: 100, scroll: 0,
-  set: (patch) => set(patch),
-  reset: () => set({ q: '', cat: '', tag: null, city: null, radius: 100 }),
+  fav: false, // « Mes favoris » : tous les favoris en ligne, sans limite de distance
+  homeFor: null, // compte dont la ville a déjà été proposée
+  // Choisir une ville ou un rayon fait quitter les favoris, qui n'en tiennent pas compte.
+  set: (patch) => set('city' in patch || 'radius' in patch ? { fav: false, ...patch } : patch),
+  reset: () => set({ q: '', cat: '', tag: null, city: null, radius: 100, fav: false }),
 }))

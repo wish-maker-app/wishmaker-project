@@ -7,13 +7,20 @@ const toCity = (c) => ({
   lng: c.centre.coordinates[0],
 })
 
+// Le service répond parfois en 2-3 s : on garde les réponses déjà reçues.
+const cache = new Map()
+
 export async function searchCommunes(q, signal) {
-  const text = q.trim()
+  // « st sulpice » → « saint sulpice » (le service ne connaît pas l'abréviation)
+  const text = q.trim().toLowerCase().replace(/^st(e?)[\s.-]+/, 'saint$1 ')
+  if (cache.has(text)) return cache.get(text)
   const params = new URLSearchParams({ fields: 'nom,centre,codeDepartement', boost: 'population', limit: '6' })
   params.set(/^\d{5}$/.test(text) ? 'codePostal' : 'nom', text)
   const res = await fetch(`${URL}?${params}`, { signal })
   if (!res.ok) throw new Error(`communes ${res.status}`)
-  return (await res.json()).filter((c) => c.centre).map(toCity)
+  const list = (await res.json()).filter((c) => c.centre).map(toCity)
+  cache.set(text, list)
+  return list
 }
 
 /** Commune la plus proche d'une position. La position est arrondie (~1 km). */

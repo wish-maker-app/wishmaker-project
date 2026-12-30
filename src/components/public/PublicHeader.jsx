@@ -1,27 +1,43 @@
-import { useRef } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { consumePostAuthRedirect } from '../../lib/postAuthRedirect'
 import useAuthStore from '../../store/authStore'
-import { setPostAuthRedirect } from '../../lib/postAuthRedirect'
+import useDesktop from '../../hooks/useDesktop'
+import useMakeWish from '../../hooks/useMakeWish'
+import { useNotifications } from '../../hooks/useNotifications'
 import './public.css'
 
-/** En-tête commun aux pages publiques du site (accueil, vœux). */
-export default function PublicHeader() {
-  const navigate = useNavigate()
-  const dialog = useRef(null)
-  const user = useAuthStore((s) => s.user)
+const on = ({ isActive }) => (isActive ? 'on' : '')
+
+/** Menu d'une personne connectée, sur ordinateur (même ordre que dans l'app). */
+function MemberNav({ makeWish }) {
+  const { t } = useTranslation()
   const profile = useAuthStore((s) => s.profile)
+  const { pathname } = useLocation()
+  const { unreadMessagesCount: unread } = useNotifications()
+  return (
+    <nav className="pv-nav pv-member">
+      <NavLink to="/wisher" className={on}>{t('desktop.mes_voeux')}</NavLink>
+      <NavLink to="/voeux" className={({ isActive }) => on({ isActive: isActive || pathname.startsWith('/maker') })}>{t('desktop.les_voeux')}</NavLink>
+      <NavLink to="/messages" className={on}>
+        {t('messages.titre')}
+        {unread > 0 && <span className="pv-badge">{unread > 9 ? '9+' : unread}</span>}
+      </NavLink>
+      <button type="button" className="pv-cta" onClick={makeWish}>{t('wisher.home.faire_voeu')}</button>
+      <NavLink to="/profile" aria-label={t('desktop.profil')} className={({ isActive }) => `pv-me ${isActive ? 'on' : ''}`}>
+        {profile?.avatar_url
+          ? <img src={profile.avatar_url} alt="" />
+          : <span>{profile?.prenom?.[0] || ''}{profile?.nom?.[0] || ''}</span>}
+      </NavLink>
+    </nav>
+  )
+}
 
-  function makeWish() {
-    if (!user) { dialog.current?.showModal(); return }
-    // Quota épuisé → espace Wisher, où l'on peut prendre un pack.
-    const left = Math.max(0, 3 - (profile?.monthly_free_used || 0)) + (profile?.pack_slots || 0)
-    navigate(left > 0 ? '/wisher/create' : '/wisher')
-  }
-
-  function goAuth(path) {
-    setPostAuthRedirect('/wisher/create')
-    navigate(path)
-  }
+/** En-tête commun aux pages publiques du site et à l'espace connecté sur ordinateur. */
+export default function PublicHeader() {
+  const user = useAuthStore((s) => s.user)
+  const desktop = useDesktop()
+  const { makeWish, modal } = useMakeWish()
 
   return (
     <>
@@ -31,25 +47,18 @@ export default function PublicHeader() {
             <img src="/logo.png" alt="" width="32" height="31" />
             <span>Wish Maker</span>
           </Link>
-          <nav className="pv-nav">
-            <NavLink to="/voeux" className={({ isActive }) => (isActive ? 'on' : '')}>Les vœux</NavLink>
-            {user
-              ? <Link className="pv-login" to="/maker">Mon espace</Link>
-              : <Link className="pv-login" to="/auth/login">Se connecter</Link>}
-            <button type="button" className="pv-cta" onClick={makeWish}>Faire un vœu</button>
-          </nav>
+          {user && desktop ? <MemberNav makeWish={makeWish} /> : (
+            <nav className="pv-nav">
+              {user
+                ? <Link to="/maker">Mon espace</Link>
+                : <NavLink to="/voeux" className={on}>Les vœux</NavLink>}
+              {!user && <Link className="pv-login" to="/auth/login" onClick={() => consumePostAuthRedirect()}>Se connecter</Link>}
+              <button type="button" className="pv-cta" onClick={makeWish}>Faire un vœu</button>
+            </nav>
+          )}
         </div>
       </header>
-
-      <dialog ref={dialog} className="pv-dialog" aria-labelledby="pv-dialog-title"
-        onClick={(e) => { if (e.target === dialog.current) dialog.current.close() }}>
-        <div className="pv-box">
-          <h2 id="pv-dialog-title">Faire un vœu</h2>
-          <p>Créez un compte gratuit pour publier votre vœu. Vous avez 3 vœux gratuits chaque mois.</p>
-          <button type="button" className="pv-cta" onClick={() => goAuth('/auth')}>Créer un compte gratuit</button>
-          <button type="button" className="pv-link" onClick={() => goAuth('/auth/login')}>J'ai déjà un compte</button>
-        </div>
-      </dialog>
+      {modal}
     </>
   )
 }

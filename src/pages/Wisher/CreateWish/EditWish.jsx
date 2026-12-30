@@ -2,11 +2,18 @@ import { useState, useEffect, useRef } from 'react'
 import { errorMessage } from '../../../lib/uiError'
 import { useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 import Header from '../../../components/layout/Header'
 import Button from '../../../components/ui/Button'
 import Input from '../../../components/ui/Input'
 import KeywordPicker from '../../../components/ui/KeywordPicker'
+import useDesktop from '../../../hooks/useDesktop'
+import DeskPage from '../../../components/desktop/DeskPage'
+import WishPreview from '../../../components/desktop/WishPreview'
+import RewardFields from '../../../components/desktop/RewardFields'
+import { BackIcon } from '../../../components/public/icons'
+import { Link } from 'react-router-dom'
 import { useWishes } from '../../../hooks/useWishes'
 import { useCatalog } from '../../../hooks/useTags'
 import { checkContent } from '../../../lib/moderation'
@@ -32,9 +39,11 @@ function deriveCategory(tagIds, categoryTags, categories) {
 export default function EditWish() {
   const { wishId } = useParams()
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const { getWishById, updateWish, loading } = useWishes()
   const user = useAuthStore((s) => s.user)
   const inputRef = useRef()
+  const desktop = useDesktop()
 
   const { tags: catalogTags, categoryTags, categories, loaded: catalogLoaded } = useCatalog()
   const [wish, setWish] = useState(null)
@@ -190,13 +199,8 @@ export default function EditWish() {
     )
   }
 
-  return (
-    <div className="h-screen bg-white flex flex-col">
-      <Header title="Modifier mon vœu" onBack={() => navigate('/wisher')} />
-
-      <div className="flex-1 overflow-y-auto px-5 pt-4 pb-10">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-5">
-
+  const mainFields = (
+    <>
           {/* Titre */}
           <Input label="Titre du vœu" value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Titre du vœu" />
 
@@ -219,7 +223,7 @@ export default function EditWish() {
           {/* Photos */}
           <div className="flex flex-col gap-2">
             <label className="text-sm font-medium text-[#1A1A2E]">Photos ({totalImages}/5)</label>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="pv-photos grid grid-cols-3 gap-3">
               <AnimatePresence>
                 {allImages.map((img) => (
                   <motion.div
@@ -274,6 +278,7 @@ export default function EditWish() {
                 value={selectedTagIds}
                 onChange={setSelectedTagIds}
                 max={MAX_KEYWORDS}
+                inline={desktop}
               />
             ) : (
               <div className="flex items-center justify-center py-4">
@@ -281,6 +286,63 @@ export default function EditWish() {
               </div>
             )}
           </div>
+    </>
+  )
+
+  const place = wish && (formatLocation(wish) || wish.adresse) && (
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-[#1A1A2E]">Localisation</label>
+              <div className="flex items-center gap-2 px-4 py-3 bg-[#F5F5F7] rounded-[14px]">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" stroke="#5B6BF5" strokeWidth="2"/>
+                  <circle cx="12" cy="10" r="3" stroke="#5B6BF5" strokeWidth="2"/>
+                </svg>
+                <span className="text-sm text-[#1A1A2E]">{formatLocation(wish)}</span>
+              </div>
+            </div>
+          )
+
+  if (desktop) {
+    const cover = allImages.find((img) => img.is_cover) || allImages[0]
+    const live = {
+      ...wish, titre, description,
+      category_id: deriveCategory(selectedTagIds, categoryTags, categories),
+      type_recompense: recompenseType, montant_recompense: parseFloat(montant) || null,
+      prestation_type: prestationType, prestation_montant: parseFloat(prestationMontant) || null,
+    }
+    return (
+      <DeskPage>
+        <div className="pv-wrap pv-body">
+          <Link className="pv-back" to="/wisher"><BackIcon size={16} stroke={2.4} />{t('desktop.mes_voeux')}</Link>
+          <h1 className="pv-title">{t('desktop.modifier_voeu')}</h1>
+          <div className="pv-create">
+            <section className="pv-panel">
+              <div className="flex flex-col gap-6">{mainFields}{place}</div>
+              <h3>{t('wisher.create.recap.recompense_titre')}</h3>
+              <RewardFields
+                type={recompenseType} setType={setRecompenseType} amount={montant} setAmount={setMontant}
+                service={prestationType} setService={setPrestationType} serviceAmount={prestationMontant} setServiceAmount={setPrestationMontant}
+              />
+              <div className="pv-foot">
+                <button type="button" className="back" onClick={() => navigate('/wisher')}>{t('common.annuler')}</button>
+                <button type="button" className="pv-cta" onClick={handleSave} disabled={loading}>{t(loading ? 'desktop.chargement' : 'profile.edit.btn_save')}</button>
+              </div>
+            </section>
+            <WishPreview wish={live} photo={cover?.preview || cover?.url} />
+          </div>
+        </div>
+      </DeskPage>
+    )
+  }
+
+  return (
+    <div className="h-screen bg-white flex flex-col">
+      <Header title="Modifier mon vœu" onBack={() => navigate('/wisher')} />
+
+      <div className="flex-1 overflow-y-auto px-5 pt-4 pb-10">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-5">
+
+          {mainFields}
 
           {/* Récompense (Maker pour la mise en relation) */}
           <div className="flex flex-col gap-3">
@@ -367,19 +429,7 @@ export default function EditWish() {
             )}
           </div>
 
-          {/* Localisation (affichage seul) */}
-          {wish && (formatLocation(wish) || wish.adresse) && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-[#1A1A2E]">Localisation</label>
-              <div className="flex items-center gap-2 px-4 py-3 bg-[#F5F5F7] rounded-[14px]">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" stroke="#5B6BF5" strokeWidth="2"/>
-                  <circle cx="12" cy="10" r="3" stroke="#5B6BF5" strokeWidth="2"/>
-                </svg>
-                <span className="text-sm text-[#1A1A2E]">{formatLocation(wish)}</span>
-              </div>
-            </div>
-          )}
+          {place}
 
           {/* Bouton sauvegarder */}
           <div className="pt-2">

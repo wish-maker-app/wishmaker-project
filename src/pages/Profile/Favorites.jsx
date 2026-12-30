@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import Header from '../../components/layout/Header'
+import ProfileSub from '../../components/desktop/ProfileSub'
 import FavoriteButton from '../../components/ui/FavoriteButton'
 import useAuthStore from '../../store/authStore'
 import { useFavoriteWishes } from '../../hooks/useFavorites'
@@ -147,8 +147,7 @@ export default function Favorites() {
   const userLng = userLocation?.[1]
 
   return (
-    <div className="h-screen bg-[#FAFAFA] flex flex-col">
-      <Header title={t('profile.favorites.titre')} onBack={() => navigate('/profile')} />
+    <ProfileSub title={t('profile.favorites.titre')} bg="bg-[#FAFAFA]" bare>
 
       <div className="flex-1 overflow-y-auto">
         {loading ? (
@@ -158,7 +157,7 @@ export default function Favorites() {
         ) : wishes.length === 0 ? (
           <EmptyState />
         ) : (
-          <div className="px-4 pt-3 pb-8">
+          <div className="pv-favs px-4 pt-3 pb-8">
             {/* Compteur */}
             <p className="text-[13px] mb-3 px-1" style={{ color: '#8A8A9A' }}>
               <span className="font-semibold text-[#1A1A2E]">{wishes.length}</span>{' '}
@@ -183,6 +182,6 @@ export default function Favorites() {
           </div>
         )}
       </div>
-    </div>
+    </ProfileSub>
   )
 }
