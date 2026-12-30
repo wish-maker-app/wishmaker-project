@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fr.wishmaker.app",
+      "sha256_cert_fingerprints": [
+        "7A:A5:F5:8F:9C:E5:E8:BE:88:68:F7:06:24:C8:03:B2:05:58:F0:EC:30:2B:38:31:25:9A:E3:FF:57:C8:D1:C3",
+        "01:61:44:AC:18:58:F7:C2:BF:D9:D2:D9:2D:65:4B:63:D3:F7:61:CE:42:41:E9:A1:D1:FE:59:EC:96:37:BC:8E"
+      ]
+    }
+  }
+]
