@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import PublicFooter from '../../components/public/PublicFooter'
 
 /**
  * Page Mentions légales — publique, accessible sans authentification.
@@ -188,21 +189,8 @@ export default function MentionsLegales() {
         </div>
 
           {/* Footer */}
-          <footer className="mt-16 pt-6 border-t border-[#EEEEF2] flex items-center justify-between text-[12px] text-[#8A8A9A] flex-wrap gap-3">
-            <span>Wish Maker SAS</span>
-            <div className="flex items-center gap-3 flex-wrap">
-              <button onClick={() => navigate('/support')} className="hover:text-[#5B6BF5] transition-colors">Support</button>
-              <span className="text-[#D0D0D8]">·</span>
-              <button onClick={() => navigate('/cgu')} className="hover:text-[#5B6BF5] transition-colors">CGU</button>
-              <span className="text-[#D0D0D8]">·</span>
-              <button onClick={() => navigate('/cgv')} className="hover:text-[#5B6BF5] transition-colors">CGV</button>
-              <span className="text-[#D0D0D8]">·</span>
-              <button onClick={() => navigate('/privacy')} className="hover:text-[#5B6BF5] transition-colors">Confidentialité</button>
-              <span className="text-[#D0D0D8]">·</span>
-              <button onClick={() => navigate('/')} className="hover:text-[#5B6BF5] transition-colors">← Accueil</button>
-            </div>
-          </footer>
         </div>
+        <PublicFooter />
       </main>
     </div>
   )

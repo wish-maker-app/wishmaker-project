@@ -17,6 +17,7 @@ import SpaceTag from '../../components/desktop/SpaceTag'
 import MakeWishBanner from '../../components/desktop/MakeWishBanner'
 import { ChevronIcon, CloseIcon, GridIcon, LocateIcon, PinIcon, SearchIcon } from '../../components/public/icons'
 import '../../components/public/public.css'
+import PublicFooter from '../../components/public/PublicFooter'
 
 const SLUGS = Object.keys(CATEGORY_LABELS)
 const STEPS = [1, 2, 5, 10, 20, 50, 100] // 100 = illimité, comme dans l'app
@@ -371,6 +372,7 @@ export default function Voeux() {
           )}
           {user && <MakeWishBanner slim title="Et toi, de quoi as-tu besoin ?" onClick={makeWish} />}
         </div>
+        <PublicFooter />
       </main>
       {user && modal}
     </div>

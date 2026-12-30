@@ -7,6 +7,7 @@ import PublicWishCard, { WishCardSkeleton } from '../../components/public/Public
 import StoreBadges from '../../components/public/StoreBadges'
 import useAuthStore from '../../store/authStore'
 import { usePublicWishes } from '../../hooks/usePublicWishes'
+import PublicFooter from '../../components/public/PublicFooter'
 
 /**
  * Landing publique : homepage de wishmaker.fr.
@@ -294,42 +295,8 @@ export default function Landing() {
         </Section>
 
         {/* ━━━ Footer ━━━ */}
-        <footer className="border-t border-[#EEEEF2] py-8">
-          <div className="max-w-[1100px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12.5px] text-[#8A8A9A]">
-            <div className="flex items-center gap-2">
-              <img src="/logo.png" alt="" className="w-5 h-5" />
-              <span className="font-semibold text-[#1A1A2E]">Wish Maker</span>
-              <span className="text-[#D0D0D8]">·</span>
-              <span>Wish Maker SAS</span>
-            </div>
-            <div className="flex items-center gap-3 flex-wrap justify-center">
-              <button onClick={() => navigate('/support')} className="hover:text-[#5B6BF5] transition-colors">
-                Support
-              </button>
-              <span className="text-[#D0D0D8]">·</span>
-              <button onClick={() => navigate('/mentions-legales')} className="hover:text-[#5B6BF5] transition-colors">
-                Mentions légales
-              </button>
-              <span className="text-[#D0D0D8]">·</span>
-              <button onClick={() => navigate('/cgu')} className="hover:text-[#5B6BF5] transition-colors">
-                CGU
-              </button>
-              <span className="text-[#D0D0D8]">·</span>
-              <button onClick={() => navigate('/cgv')} className="hover:text-[#5B6BF5] transition-colors">
-                CGV
-              </button>
-              <span className="text-[#D0D0D8]">·</span>
-              <button onClick={() => navigate('/privacy')} className="hover:text-[#5B6BF5] transition-colors">
-                Confidentialité
-              </button>
-              <span className="text-[#D0D0D8]">·</span>
-              <a href="mailto:wm@wishmaker.fr" className="hover:text-[#5B6BF5] transition-colors">
-                wm@wishmaker.fr
-              </a>
-            </div>
-          </div>
-        </footer>
 
+        <PublicFooter />
       </main>
     </div>
   )

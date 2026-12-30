@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import PublicFooter from '../../components/public/PublicFooter'
 
 /**
  * Page « Supprimer mon compte » — publique, accessible sans authentification.
@@ -102,6 +103,7 @@ export default function SuppressionCompte() {
             </button>.
           </p>
         </div>
+        <PublicFooter />
       </main>
     </div>
   )

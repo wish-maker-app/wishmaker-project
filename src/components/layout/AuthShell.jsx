@@ -1,3 +1,5 @@
+import PublicFooter from '../public/PublicFooter'
+
 /**
  * AuthShell : wrapper sobre pour toutes les pages /auth/*.
  *
@@ -12,7 +14,7 @@
 export default function AuthShell({ children }) {
   return (
     <div
-      className="fixed inset-0 z-[1000] overflow-y-auto bg-white"
+      className="auth-shell fixed inset-0 z-[1000] overflow-y-auto bg-white"
       style={{
         width: '100vw',
         maxWidth: '100vw',
@@ -24,6 +26,7 @@ export default function AuthShell({ children }) {
       }}
     >
       {children}
+      <PublicFooter className="hidden lg:flex" />
     </div>
   )
 }

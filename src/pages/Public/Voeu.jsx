@@ -11,6 +11,7 @@ import { RewardPills, WishVisual } from '../../components/public/PublicWishCard'
 import StoreBadges from '../../components/public/StoreBadges'
 import { BackIcon, ClockIcon, PinIcon } from '../../components/public/icons'
 import '../../components/public/public.css'
+import PublicFooter from '../../components/public/PublicFooter'
 
 /**
  * Page publique d'un vœu (/voeux/:id), en lecture seule : pour répondre, il faut
@@ -108,6 +109,7 @@ function VoeuContent({ id }) {
             </div>
           )}
         </div>
+        <PublicFooter />
       </main>
     </div>
   )
