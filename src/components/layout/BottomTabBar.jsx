@@ -5,6 +5,7 @@ import { useNotifications } from '../../hooks/useNotifications'
 import { setAppBadge } from '../../lib/appBadge'
 import useAuthStore from '../../store/authStore'
 import { requireAccount } from '../../lib/guest'
+import { isMobileWeb } from '../../lib/device'
 import WishPackModal from '../ui/WishPackModal'
 import lampeSvg from '../../assets/lampe.svg'
 import genieSvg from '../../assets/genie.svg'
@@ -126,6 +127,10 @@ export default function BottomTabBar() {
       <NavLink
         key={to}
         to={to}
+        onClick={(e) => {
+          // Site sur téléphone, sans compte : tout sauf les vœux propose l'application
+          if (to !== '/maker' && isMobileWeb && requireAccount(navigate, to)) e.preventDefault()
+        }}
         className="flex flex-col items-center gap-1 flex-1 py-2 relative"
       >
         <div className="relative">

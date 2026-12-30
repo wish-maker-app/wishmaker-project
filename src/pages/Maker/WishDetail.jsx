@@ -16,6 +16,7 @@ import AccountTypeBadge from '../../components/ui/AccountTypeBadge'
 import BottomTabBar from '../../components/layout/BottomTabBar'
 import useAuthStore from '../../store/authStore'
 import { requireAccount } from '../../lib/guest'
+import { isMobileWeb } from '../../lib/device'
 import { supabase, withTimeout, waitForFreshSession } from '../../lib/supabase'
 import { errorMessage } from '../../lib/uiError'
 import { useWishes, getCachedWish } from '../../hooks/useWishes'
@@ -1128,7 +1129,10 @@ export default function WishDetail() {
         {/* Wisher */}
         <motion.div
           custom={2} initial="hidden" animate="visible" variants={sectionVariants}
-          onClick={() => !isOwner && navigate(`/maker/user/${wish.wisher.id}`)}
+          onClick={() => {
+            const path = `/maker/user/${wish.wisher.id}`
+            if (!isOwner && !(isMobileWeb && requireAccount(navigate, path))) navigate(path)
+          }}
           className={`flex items-center gap-3 p-4 rounded-2xl bg-[#F7F8FC] ${!isOwner ? 'cursor-pointer active:scale-[0.98] transition-transform' : ''}`}
         >
           <Avatar user={wish.wisher} />

@@ -11,6 +11,7 @@ import BottomTabBar from '../../components/layout/BottomTabBar'
 import SnapRow from '../../components/ui/SnapRow'
 import useAuthStore from '../../store/authStore'
 import { requireAccount } from '../../lib/guest'
+import { isMobileWeb } from '../../lib/device'
 import useMakerStore from '../../store/makerStore'
 import { useWishes } from '../../hooks/useWishes'
 import { useMessages } from '../../hooks/useMessages'
@@ -861,7 +862,10 @@ export default function MakerHome() {
           </div>
           {/* Bouton favoris séparé */}
           <motion.button
-            onClick={() => setFavoritesMode((v) => !v)}
+            onClick={() => {
+              if (isMobileWeb && requireAccount(navigate, '/maker')) return
+              setFavoritesMode((v) => !v)
+            }}
             disabled={view === 'swipe'}
             whileTap={{ scale: 1.1 }}
             className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 transition-all border border-[#E8E8E8] shadow-sm bg-white"
@@ -880,7 +884,12 @@ export default function MakerHome() {
           {['liste', 'carte', 'swipe'].map((v) => (
             <button
               key={v}
-              onClick={() => { setView(v); if (v === 'swipe') setSwipeIndex(0) }}
+              onClick={() => {
+                // Site sur téléphone, sans compte : le Swipe propose l'application
+                if (v === 'swipe' && isMobileWeb && requireAccount(navigate, '/maker?view=swipe')) return
+                setView(v)
+                if (v === 'swipe') setSwipeIndex(0)
+              }}
               className="flex-1 h-10 rounded-full text-sm font-semibold transition-all"
               style={view === v
                 ? { background: 'linear-gradient(135deg,#5B6BF5,#9B59F5)', color: '#fff' }

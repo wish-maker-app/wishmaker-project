@@ -6,7 +6,7 @@ import { storeUrl } from '../../lib/device'
 import { CloseIcon } from './icons'
 import './public.css'
 
-/** Proposée à un visiteur sur téléphone qui veut répondre à un vœu ou en publier un. */
+/** Proposée à un visiteur sur téléphone pour tout ce qui demande un compte. */
 export default function AppPrompt() {
   const navigate = useNavigate()
   const dialog = useRef(null)
