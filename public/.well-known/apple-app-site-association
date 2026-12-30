@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["MJ443Q4935.fr.wishmaker.app"],
+        "components": [
+          { "/": "/", "#": "?*", "exclude": true, "comment": "Retour de connexion Google / Apple sur le site" },
+          { "/": "/", "?": { "code": "?*" }, "exclude": true },
+          { "/": "/", "?": { "error": "?*" }, "exclude": true },
+          { "/": "/" },
+          { "/": "/voeux" },
+          { "/": "/voeux/*" },
+          { "/": "/w/*" },
+          { "/": "/maker/wish/*" }
+        ]
+      }
+    ]
+  }
+}

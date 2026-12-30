@@ -43,7 +43,7 @@ export default function PublicHeader() {
     <>
       <header className="pv-header">
         <div className="pv-wrap">
-          <Link className="pv-logo" to={user ? '/voeux' : '/'}>
+          <Link className="pv-logo" to="/" state={{ home: true }}>
             <img src="/logo.png" alt="" width="32" height="31" />
             <span>Wish Maker</span>
           </Link>

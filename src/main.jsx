@@ -22,6 +22,7 @@ if ('standalone' in navigator && navigator.standalone) {
 import { RouterProvider } from 'react-router-dom'
 import toast, { Toaster } from 'react-hot-toast'
 import router from './router'
+import { listenAppLinks } from './lib/appLinks'
 import './lib/i18n'
 import './index.css'
 // Note : 'leaflet/dist/leaflet.css' n'est PAS importé ici (chemin critique) —
@@ -119,6 +120,8 @@ class ErrorBoundary extends React.Component {
     return this.props.children
   }
 }
+
+listenAppLinks(router)
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

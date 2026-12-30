@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { fetchMyProfile } from '../lib/userProfile'
@@ -9,6 +9,7 @@ import { isSuspendedActive } from '../lib/suspension'
 import { Capacitor } from '@capacitor/core'
 import Landing from './Public/Landing'
 import { consumePostAuthRedirect } from '../lib/postAuthRedirect'
+import { takeAppLink } from '../lib/appLinks'
 import { retryPendingPlayPurchases } from '../lib/playBilling'
 import { nextSetupStep } from '../lib/setupSteps'
 
@@ -23,8 +24,15 @@ import { nextSetupStep } from '../lib/setupSteps'
  *  - Pas de session      → /onboarding/1 (première visite) ou /auth
  *  - Session + onboarded → /maker
  *  - Session + setup incomplet → reprise au bon step
+ *  - Clic sur le logo du site (state.home) → page d'accueil, même connecté
  */
 export default function RouteResolver() {
+  const { state } = useLocation()
+  if (state?.home && !Capacitor.isNativePlatform()) return <Landing />
+  return <SessionResolver />
+}
+
+function SessionResolver() {
   const navigate = useNavigate()
   const resolved = useRef(false)
   const [showPushPrompt, setShowPushPrompt] = useState(false)
@@ -79,7 +87,7 @@ export default function RouteResolver() {
             // app tuée…) → on les rejoue en arrière-plan. Sans effet sur le web.
             retryPendingPlayPurchases().catch(() => {})
             // Vœu partagé → destination de retour (sinon /maker)
-            const dest = consumePostAuthRedirect('/maker')
+            const dest = takeAppLink() || consumePostAuthRedirect('/maker')
             // Vérifier si on doit montrer le pré-écran push
             const pushAsked = localStorage.getItem('push_asked')
             const pushDenied = localStorage.getItem('push_denied')
@@ -123,6 +131,13 @@ export default function RouteResolver() {
         // (bouton « Télécharger l'application »…). On envoie vers l'onboarding
         // (1re ouverture) puis l'écran d'inscription /auth.
         if (Capacitor.isNativePlatform()) {
+          // Vœu ouvert depuis un lien : consultable sans compte dans l'app.
+          const link = takeAppLink()
+          if (link) {
+            setRenderState('redirect')
+            navigate(link, { replace: true })
+            return
+          }
           const onboardingSeen = localStorage.getItem('onboarding_seen') === 'true'
           setRenderState('redirect')
           navigate(onboardingSeen ? '/auth' : '/onboarding/1', { replace: true })

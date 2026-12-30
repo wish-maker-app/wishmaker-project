@@ -177,6 +177,16 @@ function PhoneOnly({ children }) {
   return useDesktop() ? <Navigate to="/voeux" replace /> : children
 }
 
+// Pages des vœux du site : réservées à l'ordinateur. Sur téléphone, avec ou sans
+// compte, on ouvre les écrans de la webapp.
+function VoeuxEntry() {
+  return useDesktop() ? <Voeux /> : <Navigate to="/maker" replace />
+}
+function VoeuEntry() {
+  const { id } = useParams()
+  return useDesktop() ? <Voeu /> : <Navigate to={`/maker/wish/${id}`} replace />
+}
+
 // Visiteur sur ordinateur : page publique du vœu.
 function WishEntry() {
   const { id } = useParams()
@@ -198,6 +208,10 @@ const router = createBrowserRouter([
     element: <Suspense fallback={<PageLoader />}><RouteResolver /></Suspense>,
   },
 
+  // Retour de Google / Apple sur le site. Adresse à part : « / » peut être ouverte
+  // par l'application installée, ce qui couperait la connexion.
+  { path: '/auth/retour', element: <Suspense fallback={<PageLoader />}><RouteResolver /></Suspense> },
+
   // Écran compte suspendu (hors ProtectedRoute pour éviter la boucle de redirect)
   {
     element: <Framed />,
@@ -213,8 +227,8 @@ const router = createBrowserRouter([
   // Aperçu public d'un vœu partagé (lien /w/:id) — accessible sans compte
   { path: '/w/:id',           element: <Suspense fallback={<PageLoader />}><WishPreview /></Suspense> },
   // Vœux consultables sans compte sur le site (lecture seule)
-  { path: '/voeux',           element: <Suspense fallback={<PageLoader />}><Voeux /></Suspense> },
-  { path: '/voeux/:id',       element: <Suspense fallback={<PageLoader />}><Voeu /></Suspense> },
+  { path: '/voeux',           element: <Suspense fallback={<PageLoader />}><VoeuxEntry /></Suspense> },
+  { path: '/voeux/:id',       element: <Suspense fallback={<PageLoader />}><VoeuEntry /></Suspense> },
   // Demande de suppression de compte (exigée par Google Play — Sécurité des données)
   { path: '/suppression-compte', element: <Suspense fallback={<PageLoader />}><SuppressionCompte /></Suspense> },
 

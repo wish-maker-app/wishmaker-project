@@ -650,9 +650,12 @@ export default function MakerHome() {
   // Cleanup à l'unmount : timer de retry + flag (un rejet de fetch arrivant
   // APRÈS l'unmount ne doit plus replanifier de retries zombies).
   const unmountedRef = useRef(false)
-  useEffect(() => () => {
-    unmountedRef.current = true
-    if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
+  useEffect(() => {
+    unmountedRef.current = false // l'effet est rejoué en développement (StrictMode)
+    return () => {
+      unmountedRef.current = true
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
+    }
   }, [])
 
   useEffect(() => {

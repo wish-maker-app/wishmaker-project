@@ -5,13 +5,14 @@ import genieSvg from '../../assets/genie.svg'
 import PublicHeader from '../../components/public/PublicHeader'
 import PublicWishCard, { WishCardSkeleton } from '../../components/public/PublicWishCard'
 import StoreBadges from '../../components/public/StoreBadges'
+import useAuthStore from '../../store/authStore'
 import { usePublicWishes } from '../../hooks/usePublicWishes'
 
 /**
  * Landing publique : homepage de wishmaker.fr.
  *
- * Servie aux visiteurs anonymes (par RouteResolver). Pour les users
- * connectes, on redirige directement vers /maker (zero friction).
+ * Servie aux visiteurs anonymes (par RouteResolver), et aux personnes
+ * connectées quand elles cliquent sur le logo du site.
  *
  * Style : minimalisme premium (Linear/Notion). Beaucoup d'espace, peu
  * d'ornement, palette restreinte. Le brand gradient apparait sur 1-2
@@ -19,6 +20,7 @@ import { usePublicWishes } from '../../hooks/usePublicWishes'
  */
 export default function Landing() {
   const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
   return (
     // fixed inset-0 : on s'echappe du shell mobile 430px applique par #root
     // (cf index.css). La landing prend toute la largeur du viewport et est
@@ -26,7 +28,7 @@ export default function Landing() {
     // car le composant unmount immediatement quand l'URL change (navigate
     // depuis les boutons Se connecter / S'inscrire).
     <div
-      className="pv-page public-fixed-page fixed inset-0 z-[1000] bg-white text-[#1A1A2E] antialiased flex flex-col overflow-hidden"
+      className="pv-page pv-home public-fixed-page fixed inset-0 z-[1000] bg-white text-[#1A1A2E] antialiased flex flex-col overflow-hidden"
       style={{ width: '100vw', maxWidth: '100vw' }}
     >
 
@@ -72,8 +74,8 @@ export default function Landing() {
 
             <StoreBadges className="pv-stores !mt-0 !pt-0 !border-0 [&_.apple]:!h-12 [&_.google]:!h-[62px] [&_.google]:!-my-[7px]" />
 
-            <button onClick={() => navigate('/auth')} className="pv-link mt-5">
-              Ou créer un compte sur le site
+            <button onClick={() => navigate(user ? '/voeux' : '/auth')} className="pv-link mt-5">
+              {user ? 'Voir les vœux près de chez vous' : 'Ou créer un compte sur le site'}
             </button>
 
             <p className="mt-4 text-[12px] text-[#737384]">3 vœux gratuits chaque mois</p>
@@ -278,13 +280,15 @@ export default function Landing() {
               Prêt à exaucer votre premier vœu ?
             </h2>
             <p className="relative text-[15px] sm:text-[16px] text-white/85 max-w-[480px] mx-auto mb-7">
-              Inscription gratuite. 3 vœux offerts pour démarrer. Pas d'engagement, pas d'abonnement.
+              {user
+                ? 'Découvrez les vœux publiés près de chez vous.'
+                : "Inscription gratuite. 3 vœux offerts pour démarrer. Pas d'engagement, pas d'abonnement."}
             </p>
             <button
-              onClick={() => navigate('/auth')}
+              onClick={() => navigate(user ? '/voeux' : '/auth')}
               className="relative h-12 px-8 rounded-full bg-white text-[#5B6BF5] font-semibold text-[14.5px] transition-transform active:scale-[0.98] hover:shadow-xl"
             >
-              Créer mon compte
+              {user ? 'Voir les vœux' : 'Créer mon compte'}
             </button>
           </div>
         </Section>

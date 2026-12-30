@@ -335,7 +335,7 @@ export default function Voeux() {
                 {cat && <button type="button" aria-label={`Retirer ${CATEGORY_LABELS[cat]}`} onClick={() => set({ cat: '', tag: null })}>{CATEGORY_LABELS[cat]}<CloseIcon size={13} stroke={2.4} /></button>}
                 {user && wishes && (
                   <button type="button" className="fav" aria-pressed={onlyFavs} onClick={() => set(onlyFavs ? { fav: false } : { fav: true, q: '', cat: '', tag: null })}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#EF4444" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill={onlyFavs ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>
                     Mes favoris{favorites.length > 0 && ` (${favorites.length})`}
                   </button>
                 )}

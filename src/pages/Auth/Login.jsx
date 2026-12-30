@@ -79,7 +79,7 @@ export default function Login() {
       }
       return
     }
-    await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/` } })
+    await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}/auth/retour` } })
   }
   async function handleApple() {
     // iPhone : « Se connecter avec Apple » natif (feuille système Apple).
@@ -92,7 +92,7 @@ export default function Login() {
       }
       return
     }
-    await supabase.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: `${window.location.origin}/` } })
+    await supabase.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: `${window.location.origin}/auth/retour` } })
   }
 
   return (
