@@ -11,7 +11,7 @@ import { APP_VERSION } from '../../lib/version'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 import AccountTypeBadge from '../../components/ui/AccountTypeBadge'
-import { requestPushPermission, getNotifPermission } from '../../lib/pushNotifications'
+import { requestPushPermission, disablePush, isPushEnabled } from '../../lib/pushNotifications'
 import { getMyBlockedList, unblockUser } from '../../lib/blocks'
 import useDesktop from '../../hooks/useDesktop'
 import DeskPage from '../../components/desktop/DeskPage'
@@ -117,20 +117,42 @@ export default function Profile() {
   const [deletingAccount, setDeletingAccount] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
 
-  // État live de la permission notifications (mis à jour après chaque demande
+  // Notifications actives ou non (mis à jour après chaque changement
   // + au focus de la page, pour refléter un changement fait via les Réglages OS).
-  const [notifPermission, setNotifPermission] = useState(
-    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
-  )
+  const [notifOn, setNotifOn] = useState(false)
+  const [savingNotif, setSavingNotif] = useState(false)
+  const [confirmNotifOff, setConfirmNotifOff] = useState(false)
+
+  async function toggleNotifications() {
+    const u = useAuthStore.getState().user
+    if (!u || savingNotif) return
+    setSavingNotif(true)
+    try {
+      if (notifOn) {
+        if (await disablePush(u.id)) toast.success(t('profile.notifications_disabled'))
+        else toast.error(t('common.erreur'))
+      } else if (await requestPushPermission(u.id)) {
+        toast.success(t('profile.notifications_success'))
+      } else {
+        toast(t('profile.notifications_help'), { icon: 'ℹ️', duration: 5000 })
+      }
+    } catch {
+      toast.error(t('common.erreur'))
+    } finally {
+      setNotifOn(await isPushEnabled(u.id))
+      setSavingNotif(false)
+      setConfirmNotifOff(false)
+    }
+  }
 
   useEffect(() => {
     let alive = true
     async function syncPermission() {
-      // Lit la vraie permission : native (Capacitor) ou web selon la plateforme
-      const p = await getNotifPermission()
-      if (alive) setNotifPermission(p)
+      // Vraie permission (native ou web) + choix fait dans ce réglage
+      const on = await isPushEnabled(user?.id)
+      if (alive) setNotifOn(on)
     }
-    syncPermission() // au montage (essentiel en natif : l'init Web est erronée)
+    syncPermission() // au montage
     // Resync au focus de la page (cas où user va dans Réglages OS puis revient)
     window.addEventListener('focus', syncPermission)
     document.addEventListener('visibilitychange', syncPermission)
@@ -139,7 +161,7 @@ export default function Profile() {
       window.removeEventListener('focus', syncPermission)
       document.removeEventListener('visibilitychange', syncPermission)
     }
-  }, [])
+  }, [user?.id])
   const [saving, setSaving] = useState(false)
   const [newPwd, setNewPwd] = useState('')
   const [confirmPwd, setConfirmPwd] = useState('')
@@ -219,20 +241,8 @@ export default function Profile() {
         <ProfileItem
           icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="#1A1A2E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M13.73 21a2 2 0 01-3.46 0" stroke="#1A1A2E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}
           label={t('profile.item_notifications')}
-          value={notifPermission === 'granted' ? t('profile.notifications_on') : t('profile.notifications_off')}
-          onClick={async () => {
-            const user = useAuthStore.getState().user
-            if (!user) return
-            const ok = await requestPushPermission(user.id)
-            // Resync immédiatement après la demande (native ou web), peu importe
-            // le résultat → l'affichage reflète la vraie permission.
-            setNotifPermission(await getNotifPermission())
-            if (ok) {
-              toast.success(t('profile.notifications_success'))
-            } else {
-              toast(t('profile.notifications_help'), { icon: 'ℹ️', duration: 5000 })
-            }
-          }}
+          value={notifOn ? t('profile.notifications_on') : t('profile.notifications_off')}
+          onClick={() => (notifOn ? setConfirmNotifOff(true) : toggleNotifications())}
         />
         <ProfileItem
           icon={<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#1A1A2E" strokeWidth="1.8"/><path d="M3 7l9 6 9-6" stroke="#1A1A2E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}
@@ -431,6 +441,20 @@ export default function Profile() {
           <Button onClick={() => setConfirmEmailsOff(false)} disabled={savingEmails}>{t('profile.emails_off_keep')}</Button>
           <Button variant="social" onClick={() => saveEmailConsent(false)} disabled={savingEmails}>
             <span className="text-[13px] font-medium">{t('profile.emails_off_confirm')}</span>
+          </Button>
+        </div>
+      </BottomSheet>
+
+      {/* Confirmation avant de désactiver les notifications */}
+      <BottomSheet open={confirmNotifOff} onClose={() => setConfirmNotifOff(false)}>
+        <div className="text-center pt-2 mb-5">
+          <h2 className="text-xl font-extrabold tracking-[-0.02em] text-[#1A1A2E]">{t('profile.notifications_off_title')}</h2>
+          <p className="text-sm text-[#6F6F80] leading-relaxed mt-2">{t('profile.notifications_off_text')}</p>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          <Button onClick={() => setConfirmNotifOff(false)} disabled={savingNotif}>{t('profile.notifications_off_keep')}</Button>
+          <Button variant="social" onClick={toggleNotifications} disabled={savingNotif}>
+            <span className="text-[13px] font-medium">{t('profile.notifications_off_confirm')}</span>
           </Button>
         </div>
       </BottomSheet>

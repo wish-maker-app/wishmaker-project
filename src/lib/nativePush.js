@@ -89,17 +89,21 @@ export async function registerNativePush(userId) {
 /**
  * Déconnexion : désinscrit CET appareil des notifications du compte qui se
  * déconnecte (sinon il continuerait à recevoir celles de l'ancien compte).
+ * Sert aussi au réglage « Notifications » du profil. Renvoie false en cas d'échec.
  * À appeler AVANT supabase.auth.signOut() (la RLS exige la session).
  */
 export async function unregisterNativePush(userId) {
   currentUserId = null
-  if (!Capacitor.isNativePlatform() || !userId) return
+  if (!Capacitor.isNativePlatform() || !userId) return false
   let token = null
   try { token = localStorage.getItem(TOKEN_KEY) } catch { /* ignore */ }
-  if (!token) return
+  if (!token) return true
   try {
-    await supabase.from('push_subscriptions').delete().eq('user_id', userId).eq('endpoint', token)
+    const { error } = await supabase.from('push_subscriptions').delete().eq('user_id', userId).eq('endpoint', token)
+    if (error) throw error
+    return true
   } catch (e) {
     console.warn('[nativePush] désinscription échouée:', e?.message)
+    return false
   }
 }
