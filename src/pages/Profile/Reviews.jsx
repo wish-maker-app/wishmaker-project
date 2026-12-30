@@ -47,7 +47,6 @@ function ReviewItem({ review, isReceived, index, onClickProfile }) {
   const { t, i18n } = useTranslation()
   const otherUser = isReceived ? review.from_user : review.to_user
   if (!otherUser) return null
-  const fullName = `${otherUser.prenom || ''} ${otherUser.nom?.[0] ? otherUser.nom[0] + '.' : ''}`.trim()
 
   return (
     <motion.article
@@ -80,7 +79,7 @@ function ReviewItem({ review, isReceived, index, onClickProfile }) {
           </div>
         </div>
         <span className="flex-1 text-left text-[15px] font-semibold tracking-[-0.01em]" style={{ color: TEXT_PRIMARY }}>
-          {fullName || t('profile.reviews.utilisateur')}
+          {otherUser.pseudo || t('profile.reviews.utilisateur')}
         </span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={TEXT_SECONDARY} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
           <path d="M9 18l6-6-6-6" />
@@ -153,12 +152,12 @@ export default function Reviews() {
     Promise.all([
       supabase
         .from('ratings')
-        .select('id, note, commentaire, created_at, from_user:users!ratings_from_user_fkey(id, prenom, nom, avatar_url)')
+        .select('id, note, commentaire, created_at, from_user:users!ratings_from_user_fkey(id, prenom, nom, pseudo, avatar_url)')
         .eq('to_user', profile.id)
         .order('created_at', { ascending: false }),
       supabase
         .from('ratings')
-        .select('id, note, commentaire, created_at, to_user:users!ratings_to_user_fkey(id, prenom, nom, avatar_url)')
+        .select('id, note, commentaire, created_at, to_user:users!ratings_to_user_fkey(id, prenom, nom, pseudo, avatar_url)')
         .eq('from_user', profile.id)
         .order('created_at', { ascending: false }),
     ])

@@ -9,6 +9,7 @@ import { useFavoriteWishes } from '../../hooks/useFavorites'
 import { formatLocation } from '../../lib/geo'
 import { formatDistance, getDistance } from '../../lib/utils'
 import CategoryFallback from '../../components/ui/CategoryFallback'
+import { displayName } from '../../lib/displayName'
 
 function timeAgo(iso, t, locale = 'fr-FR') {
   if (!iso) return ''
@@ -58,10 +59,10 @@ function FavoriteCard({ wish, onClick, userLat, userLng, index }) {
         ) : (
           <CategoryFallback slug={wish.category_slug} iconSize={56} />
         )}
-        {/* Pastille avatar + prénom */}
+        {/* Pastille avatar + pseudo */}
         <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 bg-black/30 backdrop-blur-sm rounded-full pr-2.5 pl-0.5 py-0.5">
           <SmallAvatar user={wish.wisher} size={24} />
-          <span className="text-white text-[11px] font-medium">{wish.wisher?.prenom || wish.wisher?.pseudo}</span>
+          <span className="text-white text-[11px] font-medium">{displayName(wish.wisher)}</span>
         </div>
         {/* Cœur toujours actif sur cette page */}
         <div className="absolute top-2 right-2">

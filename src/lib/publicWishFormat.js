@@ -35,6 +35,13 @@ export function cardPills(w) {
   return money ? all.slice(0, 1) : all.slice(-1)
 }
 
+/** La même chose en une seule bulle (« 40 € · Devis »), ou null. */
+export function cardReward(w) {
+  const pills = cardPills(w)
+  if (!pills.length) return null
+  return { label: pills.length > 1 ? `${pills[0].label} · Devis` : pills[0].label, color: pills[0].color, both: pills.length > 1 }
+}
+
 /** Texte comparable : sans accents ni majuscules, même nombre de caractères. */
 export const fold = (s) => (s || '').normalize('NFC').split('')
   .map((c) => c.normalize('NFD')[0]).join('').toLowerCase()

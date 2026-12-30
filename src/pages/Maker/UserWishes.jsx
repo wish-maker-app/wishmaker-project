@@ -9,6 +9,7 @@ import BottomTabBar from '../../components/layout/BottomTabBar'
 import { useWishes } from '../../hooks/useWishes'
 import { supabase } from '../../lib/supabase'
 import CategoryFallback from '../../components/ui/CategoryFallback'
+import { displayName } from '../../lib/displayName'
 import useMakerStore from '../../store/makerStore'
 import { useUserPosition } from '../../hooks/useUserPosition'
 import { distanceLabel } from '../../lib/geo'
@@ -56,11 +57,11 @@ function WishGridCard({ wish, userLat, userLng, onClick }) {
         ) : (
           <CategoryFallback slug={wish.category_slug} iconSize={56} />
         )}
-        {/* Avatar + prénom en overlay */}
+        {/* Avatar + pseudo en overlay */}
         {wish.wisher && (
           <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 bg-black/30 backdrop-blur-sm rounded-full pr-2.5 pl-0.5 py-0.5">
             <SmallAvatar user={wish.wisher} size={24} />
-            <span className="text-white text-[11px] font-medium">{wish.wisher.prenom || wish.wisher.pseudo}</span>
+            <span className="text-white text-[11px] font-medium">{displayName(wish.wisher)}</span>
           </div>
         )}
       </div>
@@ -117,7 +118,7 @@ export default function UserWishes() {
       .then(({ data }) => setUserData(data))
     supabase
       .from('ratings')
-      .select('id, note, commentaire, created_at, from_user:users!ratings_from_user_fkey(id, prenom, nom, avatar_url)')
+      .select('id, note, commentaire, created_at, from_user:users!ratings_from_user_fkey(id, prenom, nom, pseudo, avatar_url)')
       .eq('to_user', userId)
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
@@ -164,7 +165,7 @@ export default function UserWishes() {
                 <div className="flex items-center gap-2.5 mb-2">
                   <SmallAvatar user={r.from_user} size={32} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-[#1A1A2E]">{r.from_user?.prenom}</p>
+                    <p className="text-sm font-semibold text-[#1A1A2E]">{displayName(r.from_user)}</p>
                     <p className="text-[11px] text-[#8A8A9A]">{timeAgo(r.created_at)}</p>
                   </div>
                   <div className="flex items-center gap-0.5">

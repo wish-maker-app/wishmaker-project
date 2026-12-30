@@ -15,6 +15,7 @@ import { requestPushPermission, getNotifPermission } from '../../lib/pushNotific
 import { getMyBlockedList, unblockUser } from '../../lib/blocks'
 import useDesktop from '../../hooks/useDesktop'
 import DeskPage from '../../components/desktop/DeskPage'
+import { displayName } from '../../lib/displayName'
 
 // ── Composants utilitaires ──
 
@@ -411,8 +412,7 @@ export default function Profile() {
                     : `${b.profile?.prenom?.[0] || ''}${b.profile?.nom?.[0] || ''}`}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#1A1A2E] truncate">{b.profile?.prenom} {b.profile?.nom}</p>
-                  {b.profile?.pseudo && <p className="text-xs text-[#8A8A9A] truncate">{b.profile.pseudo}</p>}
+                  <p className="text-sm font-semibold text-[#1A1A2E] truncate">{displayName(b.profile)}</p>
                 </div>
                 <button onClick={() => handleUnblock(b.id)} className="text-sm font-semibold text-[#5B6BF5] px-3 py-1.5 flex-shrink-0">Débloquer</button>
               </div>

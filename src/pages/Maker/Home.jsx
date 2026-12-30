@@ -2,7 +2,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import { MapContainer, TileLayer, Marker, Circle, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
@@ -21,6 +21,8 @@ import FavoriteButton from '../../components/ui/FavoriteButton'
 import { useFavorites } from '../../hooks/useFavorites'
 import CategoryFallback from '../../components/ui/CategoryFallback'
 import CardPills from '../../components/ui/CardPills'
+import SwipeCard from '../../components/ui/SwipeCard'
+import { displayName } from '../../lib/displayName'
 import BottomSheet from '../../components/ui/BottomSheet'
 import PullToRefresh from '../../components/ui/PullToRefresh'
 import { useUserTagSubscriptions } from '../../hooks/useTags'
@@ -104,7 +106,7 @@ function SmallAvatar({ user, size = 28 }) {
     return (
       <img
         src={user.avatar_url}
-        alt={user.prenom}
+        alt=""
         className="rounded-full object-cover flex-shrink-0"
         style={{ width: size, height: size }}
       />
@@ -224,7 +226,7 @@ function SponsoredCard({ wish, onClick, userLat, userLng }) {
         <div className="absolute top-1.5 left-1.5 flex items-center gap-1 bg-black/30 backdrop-blur-sm rounded-full pr-2 pl-0.5 py-0.5 max-w-[calc(100%-12px)]">
           <SmallAvatar user={wish.wisher} size={18} />
           <span className="text-white text-[10px] font-medium truncate">
-            {wish.wisher.prenom || wish.wisher.pseudo}
+            {displayName(wish.wisher)}
           </span>
         </div>
         <CardPills wish={wish} small />
@@ -290,7 +292,7 @@ function WishPreviewCard({ wish, userLat, userLng, onViewMore, onMessage }) {
           {/* Avatar + prénom */}
           <div className="flex items-center gap-1.5 mb-1.5">
             <SmallAvatar user={wish.wisher} size={20} />
-            <span className="text-xs font-semibold text-[#1A1A2E]">{wish.wisher.prenom || wish.wisher.pseudo}</span>
+            <span className="text-xs font-semibold text-[#1A1A2E]">{displayName(wish.wisher)}</span>
           </div>
 
           {/* Distance */}
@@ -360,144 +362,6 @@ function WishPreviewCard({ wish, userLat, userLng, onViewMore, onMessage }) {
         </div>
       </div>
     </div>
-  )
-}
-
-function SwipeCard({ wish, userLat, userLng, onSwipeRight, onSwipeLeft, isTop }) {
-  const x = useMotionValue(0)
-  const rotate = useTransform(x, [-200, 200], [-15, 15])
-  const opacityLeft = useTransform(x, [-150, -50, 0], [1, 0.5, 0])
-  const opacityRight = useTransform(x, [0, 50, 150], [0, 0.5, 1])
-
-  const coverUrl = wish.images?.[0]?.url || null
-  const dist = distanceLabel(userLat, userLng, wish.latitude, wish.longitude)
-
-  const [descExpanded, setDescExpanded] = useState(false)
-  const [descOverflows, setDescOverflows] = useState(false)
-  const descRef = useRef(null)
-
-  useEffect(() => {
-    const el = descRef.current
-    if (!el) return
-    setDescExpanded(false)
-    setDescOverflows(el.scrollHeight > el.clientHeight + 1)
-  }, [wish?.description])
-
-  function handleDragEnd(_, info) {
-    if (info.offset.x > 120) onSwipeRight()
-    else if (info.offset.x < -120) onSwipeLeft()
-  }
-
-  return (
-    <motion.div
-      style={{ x, rotate, transformOrigin: 'bottom center' }}
-      drag={isTop ? 'x' : false}
-      dragConstraints={{ left: 0, right: 0 }}
-      dragElastic={0.8}
-      onDragEnd={handleDragEnd}
-      initial={{ scale: isTop ? 1 : 0.95, y: isTop ? 0 : 10, opacity: isTop ? 1 : 0.7 }}
-      animate={{ scale: isTop ? 1 : 0.95, y: isTop ? 0 : 10, opacity: isTop ? 1 : 0.7 }}
-      exit={{ x: 300, opacity: 0, transition: { duration: 0.3 } }}
-      className="absolute inset-0 flex flex-col bg-white rounded-[24px] overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.12)] cursor-grab active:cursor-grabbing"
-    >
-      {/* Overlays swipe — couleur seule */}
-      {isTop && (
-        <>
-          <motion.div style={{ opacity: opacityRight }}
-            className="absolute inset-0 z-10 bg-green-500/20 rounded-[24px] pointer-events-none" />
-          <motion.div style={{ opacity: opacityLeft }}
-            className="absolute inset-0 z-10 bg-red-500/20 rounded-[24px] pointer-events-none" />
-        </>
-      )}
-
-      {/* Image — prend toute la place laissée par le texte (30 % minimum) */}
-      <div className="relative flex-1 basis-0 bg-[#F0F0F5]" style={{ minHeight: '30%' }}>
-        {coverUrl ? (
-          <img src={coverUrl} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
-        ) : (
-          <CategoryFallback slug={wish.category_slug} iconSize={72} showLabel className="absolute inset-0" />
-        )}
-        {/* Avatar + prénom + type de compte en overlay */}
-        <div className="absolute top-3 left-3 max-w-[70%] flex items-center gap-1.5 bg-black/40 backdrop-blur-sm rounded-full pr-2.5 pl-0.5 py-0.5">
-          <SmallAvatar user={wish.wisher} size={24} />
-          <span className="text-white text-[11px] font-medium truncate">
-            {wish.wisher.prenom || wish.wisher.pseudo} · {wish.wisher.type_compte === 'pro' ? 'Professionnel' : 'Particulier'}
-          </span>
-        </div>
-        {wish.is_urgent && (
-          <span className="absolute top-3 right-3 text-[11px] font-bold px-2.5 py-1 rounded-full"
-            style={{ background: '#FFF4E0', color: '#F59E0B' }}>
-            URGENT
-          </span>
-        )}
-      </div>
-
-      {/* Contenu — titre toujours en entier, description sur 2 lignes. Une fois
-          dépliée, la description défile dans la carte si elle ne tient pas. */}
-      <div className="p-4 flex flex-col min-h-0">
-        <h3 className="font-extrabold text-[#1A1A2E] text-lg leading-snug break-words mb-1.5 flex-shrink-0">{wish.titre}</h3>
-        <div className={`relative ${descExpanded ? 'min-h-0 overflow-y-auto' : 'flex-shrink-0'}`}>
-          <p
-            ref={descRef}
-            className="text-[#8A8A9A] text-[13px] leading-normal break-words overflow-hidden"
-            style={descExpanded ? undefined : { maxHeight: '3em' }}
-          >{wish.description}</p>
-          {descOverflows && (
-            <button
-              onPointerDownCapture={(e) => e.stopPropagation()}
-              onClick={(e) => { e.stopPropagation(); setDescExpanded((v) => !v) }}
-              className={`text-[13px] leading-normal font-bold text-[#5B6BF5] ${descExpanded ? '' : 'absolute right-0 bottom-0 pl-9'}`}
-              // Fondu blanc : évite de couper net un mot sous « Voir plus »
-              style={descExpanded ? undefined : { background: 'linear-gradient(to right, rgba(255,255,255,0), #fff 30px)' }}
-            >
-              {descExpanded ? 'Voir moins' : '… Voir plus'}
-            </button>
-          )}
-        </div>
-
-        {/* Distance + date à gauche, récompense / prestation à droite */}
-        <div className="flex items-center justify-between flex-wrap gap-x-3 gap-y-2 mt-3 flex-shrink-0">
-          <div className="flex items-center gap-1 text-[13px] text-[#8A8A9A]">
-            {dist && (
-              <>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#5B6BF5"/>
-                  <circle cx="12" cy="9" r="2.5" fill="white"/>
-                </svg>
-                <span className="text-[#5B6BF5] font-semibold">{dist}</span>
-                <span>·</span>
-              </>
-            )}
-            <span>{timeAgo(wish.created_at)}</span>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap ml-auto">
-            {wish.type_recompense && (
-              <span className="text-sm font-bold px-3 py-1 rounded-full whitespace-nowrap"
-                style={wish.type_recompense === 'argent'
-                  ? { background: '#ECFDF5', color: '#059669' }
-                  : { background: '#EFF6FF', color: '#3B82F6' }
-                }>
-                {wish.type_recompense === 'argent'
-                  ? `${wish.montant_recompense ? wish.montant_recompense + ' €' : 'Argent'}`
-                  : 'Bon procédé'}
-              </span>
-            )}
-            {wish.prestation_type === 'devis' && (
-              <span className="text-sm font-bold px-3 py-1 rounded-full whitespace-nowrap"
-                style={{ background: '#F3E8FF', color: '#7C3AED' }}>
-                Sur devis
-              </span>
-            )}
-            {wish.prestation_type === 'budget' && wish.prestation_montant && (
-              <span className="text-sm font-bold px-3 py-1 rounded-full whitespace-nowrap"
-                style={{ background: '#F3E8FF', color: '#7C3AED' }}>
-                Budget {wish.prestation_montant} €
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-    </motion.div>
   )
 }
 
@@ -1104,8 +968,9 @@ export default function MakerHome() {
                       <SwipeCard
                         key={wish.id}
                         wish={wish}
-                        userLat={center[0]}
-                        userLng={center[1]}
+                        avatar={<SmallAvatar user={wish.wisher} size={24} />}
+                        dist={distanceLabel(center[0], center[1], wish.latitude, wish.longitude)}
+                        date={timeAgo(wish.created_at)}
                         isTop={i === arr.length - 1}
                         onSwipeRight={() => handleSwipeAccept(wish)}
                         onSwipeLeft={() => handleSwipeSkip(wish.id)}
@@ -1118,15 +983,18 @@ export default function MakerHome() {
                 <div className="flex items-center gap-8 mt-6 flex-shrink-0">
                   <button
                     onClick={() => { if (swipeWishes[0]) handleSwipeSkip(swipeWishes[0].id) }}
-                    className="w-16 h-16 rounded-full bg-white border-2 border-red-400 flex items-center justify-center shadow-lg active:scale-95 transition-transform"
+                    aria-label="Passer ce vœu"
+                    className="w-16 h-16 rounded-full bg-white flex items-center justify-center shadow-[0_4px_16px_rgba(26,26,46,0.12)] active:scale-95 transition-transform"
                   >
-                    <span className="text-red-500 text-2xl font-bold">✕</span>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8A8A9A" strokeWidth="2.6" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
                   </button>
                   <button
                     onClick={() => { if (swipeWishes[0]) handleSwipeAccept(swipeWishes[0]) }}
-                    className="w-16 h-16 rounded-full bg-white border-2 border-green-400 flex items-center justify-center shadow-lg active:scale-95 transition-transform"
+                    aria-label="Répondre à ce vœu"
+                    className="w-16 h-16 rounded-full flex items-center justify-center shadow-[0_6px_18px_rgba(110,90,245,0.38)] active:scale-95 transition-transform"
+                    style={{ background: 'linear-gradient(135deg,#5B6BF5,#9B59F5)' }}
                   >
-                    <span className="text-green-500 text-2xl font-bold">✓</span>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                   </button>
                 </div>
               </div>

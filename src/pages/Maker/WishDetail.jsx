@@ -28,6 +28,7 @@ import { shareLink, publicBaseUrl } from '../../lib/shareWish'
 import { blockUser } from '../../lib/blocks'
 import FavoriteButton from '../../components/ui/FavoriteButton'
 import CategoryFallback from '../../components/ui/CategoryFallback'
+import { displayName } from '../../lib/displayName'
 import BottomSheet from '../../components/ui/BottomSheet'
 import PaymentForm from '../../components/ui/PaymentForm'
 import PhotoViewer from '../../components/ui/PhotoViewer'
@@ -620,7 +621,7 @@ export default function WishDetail() {
                   )}
                 </div>
                 <p className="text-sm text-[#8A8A9A]">
-                  Message à <span className="font-semibold text-[#5B6BF5]">{wish.wisher?.pseudo || `user_${(wish.wisher?.id || '0000').slice(0, 4)}`}</span>
+                  Message à <span className="font-semibold text-[#5B6BF5]">{displayName(wish.wisher)}</span>
                 </p>
               </div>
 
@@ -628,7 +629,7 @@ export default function WishDetail() {
               <textarea
                 value={proposalMsg}
                 onChange={(e) => setProposalMsg(e.target.value)}
-                placeholder={`Bonjour ${wish.wisher?.prenom || ''}, je serais ravi(e) de réaliser votre vœu ! Quand est-ce que cela vous arrangerait ?`}
+                placeholder={`Bonjour ${displayName(wish.wisher)}, je serais ravi(e) de réaliser votre vœu ! Quand est-ce que cela vous arrangerait ?`}
                 rows={4}
                 className="w-full bg-[#F7F8FC] rounded-2xl px-4 py-3 text-sm text-[#1A1A2E] outline-none resize-none mb-5 placeholder:text-[#B0B0B0]"
               />
@@ -638,7 +639,7 @@ export default function WishDetail() {
                 onClick={async () => {
                   setSendingProposal(true)
                   try {
-                    const message = proposalMsg.trim() || `Bonjour ${wish.wisher?.prenom || ''}, je serais ravi(e) de réaliser votre vœu !`
+                    const message = proposalMsg.trim() || `Bonjour ${displayName(wish.wisher)}, je serais ravi(e) de réaliser votre vœu !`
                     const convId = await createConversation(wish.id, wish.wisher_id)
                     await sendMessage(convId, message)
                     toast.success('Proposition envoyée !')
@@ -884,8 +885,8 @@ export default function WishDetail() {
                 <button type="button" className="who" disabled={isOwner} onClick={() => navigate(`/maker/user/${wish.wisher.id}`)}>
                   <Avatar user={wish.wisher} />
                   <span>
-                    <b>{wish.wisher.prenom} <AccountTypeBadge type={wish.wisher.type_compte} /></b>
-                    <small>{wish.wisher.pseudo || `user_${(wish.wisher.id || '0000').slice(0, 4)}`}{!isOwner && ` · ${t('desktop.voir_profil')}`}</small>
+                    <b>{displayName(wish.wisher)} <AccountTypeBadge type={wish.wisher.type_compte} /></b>
+                    {!isOwner && <small>{t('desktop.voir_profil')}</small>}
                   </span>
                 </button>
                 {cta}
@@ -1084,12 +1085,9 @@ export default function WishDetail() {
           <Avatar user={wish.wisher} />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <p className="font-bold text-[#1A1A2E] text-sm">{wish.wisher.prenom}</p>
+              <p className="font-bold text-[#1A1A2E] text-sm">{displayName(wish.wisher)}</p>
               <AccountTypeBadge type={wish.wisher.type_compte} />
             </div>
-            <p className="text-xs text-[#8A8A9A]">
-              {wish.wisher.pseudo || `user_${(wish.wisher.id || '0000').slice(0, 4)}`}
-            </p>
           </div>
           {!isOwner && !isCompleted && (
               <button
