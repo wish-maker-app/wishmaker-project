@@ -1,6 +1,8 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useAuthStore from '../store/authStore'
+import useAppPromptStore from '../store/appPromptStore'
+import { isMobileWeb } from '../lib/device'
 import { setPostAuthRedirect } from '../lib/postAuthRedirect'
 
 // Chargé seulement si besoin : il embarque le formulaire de paiement.
@@ -8,7 +10,7 @@ const WishPackModal = lazy(() => import('../components/ui/WishPackModal'))
 
 /**
  * Action « Faire un vœu » du site.
- * Sans compte : fenêtre d'inscription. Quota épuisé : achat d'un pack.
+ * Sans compte : fenêtre d'inscription (sur téléphone : fenêtre de l'application). Quota épuisé : achat d'un pack.
  * `modal` est à placer dans la page, hors de l'en-tête.
  */
 export default function useMakeWish() {
@@ -19,6 +21,7 @@ export default function useMakeWish() {
   const profile = useAuthStore((s) => s.profile)
 
   function makeWish() {
+    if (!user && isMobileWeb) { useAppPromptStore.getState().show('/wisher'); return }
     if (!user) { dialog.current?.showModal(); return }
     const left = Math.max(0, 3 - (profile?.monthly_free_used || 0)) + (profile?.pack_slots || 0)
     if (left > 0) navigate('/wisher/create')

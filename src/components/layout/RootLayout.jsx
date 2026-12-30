@@ -2,6 +2,8 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import EmailVerifyBanner from '../ui/EmailVerifyBanner'
 import EmailConsentPrompt from '../ui/EmailConsentPrompt'
+import AppPrompt from '../public/AppPrompt'
+import { isMobileWeb } from '../../lib/device'
 
 /**
  * Layout racine monté au-dessus de toutes les routes.
@@ -27,6 +29,7 @@ export default function RootLayout() {
       {!hideBanner && <EmailVerifyBanner />}
       <Outlet />
       <EmailConsentPrompt />
+      {isMobileWeb && <AppPrompt />}
     </>
   )
 }

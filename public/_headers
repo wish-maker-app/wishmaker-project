@@ -16,6 +16,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 /manifest.json
   Cache-Control: public, max-age=0, must-revalidate
+# Déclaration de l'app iPhone (fichier sans extension)
+/.well-known/apple-app-site-association
+  Content-Type: application/json
 # Assets hashés : cache long immuable
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

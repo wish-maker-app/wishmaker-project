@@ -1,5 +1,7 @@
 import toast from 'react-hot-toast'
 import useAuthStore from '../store/authStore'
+import useAppPromptStore from '../store/appPromptStore'
+import { isMobileWeb } from './device'
 import { setPostAuthRedirect } from './postAuthRedirect'
 
 /**
@@ -14,10 +16,15 @@ export function isGuest() {
 
 /**
  * Envoie vers l'inscription en mémorisant où revenir ensuite (`returnTo`).
+ * Sur le site ouvert depuis un téléphone, propose d'abord l'application.
  * Retourne true si l'action doit être interrompue (visiteur sans compte).
  */
 export function requireAccount(navigate, returnTo) {
   if (!isGuest()) return false
+  if (isMobileWeb) {
+    useAppPromptStore.getState().show(returnTo)
+    return true
+  }
   setPostAuthRedirect(returnTo)
   toast('Créez un compte gratuit pour continuer', { icon: '✨' })
   navigate('/auth')
