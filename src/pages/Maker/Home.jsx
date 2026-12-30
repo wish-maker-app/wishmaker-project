@@ -20,6 +20,7 @@ import { useUserPosition } from '../../hooks/useUserPosition'
 import FavoriteButton from '../../components/ui/FavoriteButton'
 import { useFavorites } from '../../hooks/useFavorites'
 import CategoryFallback from '../../components/ui/CategoryFallback'
+import CardPills from '../../components/ui/CardPills'
 import BottomSheet from '../../components/ui/BottomSheet'
 import PullToRefresh from '../../components/ui/PullToRefresh'
 import { useUserTagSubscriptions } from '../../hooks/useTags'
@@ -165,7 +166,7 @@ function WishGridCard({ wish, onClick, userLat, userLng }) {
           // absolute : sinon Chrome agrandit la carte quand la photo est en portrait
           <img src={coverUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
         ) : (
-          <CategoryFallback slug={wish.category_slug} iconSize={48} showLabel />
+          <CategoryFallback slug={wish.category_slug} iconSize={34} showLabel raised />
         )}
         {dist && (
           <div className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/35 backdrop-blur-sm rounded-full pl-1.5 pr-2.5 py-1 text-white text-[11px] font-semibold leading-none">
@@ -179,6 +180,7 @@ function WishGridCard({ wish, onClick, userLat, userLng }) {
         <div className="absolute top-2 right-2">
           <FavoriteButton wish={wish} variant="overlay" size={18} />
         </div>
+        <CardPills wish={wish} />
       </div>
 
       {/* Contenu texte */}
@@ -224,6 +226,7 @@ function SponsoredCard({ wish, onClick, userLat, userLng }) {
             {wish.wisher.prenom || wish.wisher.pseudo}
           </span>
         </div>
+        <CardPills wish={wish} small />
       </div>
       {/* Contenu droite */}
       <div className="flex-1 p-2.5 flex flex-col justify-between min-w-0">

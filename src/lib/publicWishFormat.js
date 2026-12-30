@@ -24,6 +24,17 @@ export function rewardPills(w) {
   return pills
 }
 
+/**
+ * Version courte pour les petites cartes : le montant, puis « Sur devis ».
+ * « Bon procédé » et le budget ne s'affichent que s'il n'y a rien d'autre à dire.
+ */
+export function cardPills(w) {
+  const all = rewardPills(w)
+  const money = w.type_recompense === 'argent'
+  if (w.prestation_type === 'devis') return money ? all : all.slice(-1)
+  return money ? all.slice(0, 1) : all.slice(-1)
+}
+
 /** Texte comparable : sans accents ni majuscules, même nombre de caractères. */
 export const fold = (s) => (s || '').normalize('NFC').split('')
   .map((c) => c.normalize('NFD')[0]).join('').toLowerCase()
