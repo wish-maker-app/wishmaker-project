@@ -24,13 +24,14 @@ import useDesktop from '../../hooks/useDesktop'
 import DeskPage from '../../components/desktop/DeskPage'
 import SpaceTag from '../../components/desktop/SpaceTag'
 import MakeWishBanner from '../../components/desktop/MakeWishBanner'
-import { CloseIcon } from '../../components/public/icons'
+import { CheckIcon, ClockIcon, CloseIcon, HourglassIcon } from '../../components/public/icons'
 
 // Slugs des exemples de voeux (couleur + icone par categorie).
 // Les textes sont dans i18n : wisher.home.exemples (FR/EN/ES).
 const WISH_EXAMPLE_SLUGS = ['delegue', 'sauve', 'exauce', 'soin', 'divertis', 'transport']
 
 const TABS = ['en_attente', 'realise', 'expire']
+const TAB_ICONS = { en_attente: ClockIcon, realise: CheckIcon, expire: HourglassIcon }
 
 const STATUS_MAP = {
   en_attente: 'en_attente',
@@ -765,11 +766,14 @@ export default function WisherHome() {
           <MakeWishBanner title={t('wisher.home.faire_voeu')} onClick={makeWish} />
 
           <div className="pv-tabs">
-            {TABS.map((tab) => (
-              <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}>
-                {TAB_LABELS_T[tab]}<em>{tabCounts[tab]}</em>
-              </button>
-            ))}
+            {TABS.map((tab) => {
+              const Icon = TAB_ICONS[tab]
+              return (
+                <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}>
+                  <Icon size={17} />{TAB_LABELS_T[tab]} ({tabCounts[tab]})
+                </button>
+              )
+            })}
           </div>
 
           <div className="pv-two">
