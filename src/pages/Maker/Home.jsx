@@ -123,10 +123,9 @@ function SmallAvatar({ user, size = 28 }) {
 function timeAgo(iso) {
   const diff = (Date.now() - new Date(iso)) / 1000
   if (diff < 60)   return 'à l\'instant'
-  if (diff < 3600) return `Il y a ${Math.floor(diff / 60)} min`
-  if (diff < 86400) return `Il y a ${Math.floor(diff / 3600)} h`
-  const days = Math.floor(diff / 86400)
-  return `Il y a ${days} jour${days > 1 ? 's' : ''}`
+  if (diff < 3600) return `il y a ${Math.floor(diff / 60)} min`
+  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)} h`
+  return `il y a ${Math.floor(diff / 86400)} j`
 }
 
 // ── Carte vœu grille 2 colonnes (style maquette) ──
@@ -160,22 +159,13 @@ function WishGridCard({ wish, onClick, userLat, userLng }) {
       onClick={onClick}
       className="bg-white rounded-2xl overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.06)] cursor-pointer flex flex-col min-w-0"
     >
-      {/* Image + distance + favori */}
+      {/* Image + récompense + favori */}
       <div className="relative aspect-[4/3] bg-[#F0F0F5]">
         {coverUrl ? (
           // absolute : sinon Chrome agrandit la carte quand la photo est en portrait
           <img src={coverUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
         ) : (
-          <CategoryFallback slug={wish.category_slug} iconSize={34} showLabel raised />
-        )}
-        {dist && (
-          <div className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-black/35 backdrop-blur-sm rounded-full pl-1.5 pr-2.5 py-1 text-white text-[11px] font-semibold leading-none">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
-              <circle cx="12" cy="9" r="2.5" />
-            </svg>
-            {dist}
-          </div>
+          <CategoryFallback slug={wish.category_slug} iconSize={34} showLabel />
         )}
         <div className="absolute top-2 right-2">
           <FavoriteButton wish={wish} variant="overlay" size={18} />
@@ -188,13 +178,24 @@ function WishGridCard({ wish, onClick, userLat, userLng }) {
         <h3 ref={titleRef} className="font-bold text-[#1A1A2E] text-[13px] leading-snug line-clamp-2 break-words mb-1">{wish.titre}</h3>
         <p className={`text-[#8A8A9A] text-[11px] leading-relaxed break-words ${titleOnTwoLines ? 'line-clamp-1' : 'line-clamp-2'}`}>{wish.description}</p>
 
-        {/* Date — toujours alignée en bas de la carte */}
-        <div className="flex items-center gap-1 text-[11px] text-[#8A8A9A] mt-auto pt-2">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-          </svg>
-          {timeAgo(wish.created_at)}
+        {/* Distance + date — toujours en bas de la carte ; la date commence au même endroit sur chaque carte */}
+        <div className="flex items-center gap-1.5 text-[11px] text-[#8A8A9A] mt-auto pt-2 whitespace-nowrap">
+          {dist && (
+            <span className="flex items-center gap-1 basis-[57%] shrink">
+              <svg className="shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
+                <circle cx="12" cy="9" r="2.5" />
+              </svg>
+              {dist}
+            </span>
+          )}
+          <span className="flex items-center gap-1 shrink-0">
+            <svg className={dist ? 'max-[349px]:hidden' : ''} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            {timeAgo(wish.created_at)}
+          </span>
         </div>
       </div>
     </motion.div>
